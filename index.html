@@ -2,9 +2,671 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>マイシフト</title>
+<style>
+:root{--bg:#f6f6f8;--card:#fff;--ink:#292934;--muted:#858591;--line:#e9e9ef;--accent:#7464d8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;font-size:14px}
+header{background:#fff;padding:18px 12px 12px;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
+h1{font-size:21px;margin:0 0 12px;font-weight:800}
+nav{display:flex;gap:6px}
+nav button{flex:1;border:0;background:#f0eff5;color:#777;padding:10px 3px;border-radius:11px;font-weight:700;font-size:12px}
+nav button.active{background:#292934;color:white}
+main{max-width:650px;margin:auto;padding:14px 12px 90px}
+.card{background:var(--card);border-radius:17px;padding:15px;margin-bottom:13px;box-shadow:0 2px 10px #20204008}
+h2{font-size:16px;margin:0 0 13px}
+h3{font-size:14px;margin:13px 0 8px}
+.muted{color:var(--muted);font-size:12px}
+.row{display:flex;align-items:center;gap:8px}
+.between{justify-content:space-between}
+button{font:inherit;cursor:pointer}
+.btn{border:0;border-radius:11px;padding:11px 13px;background:#292934;color:#fff;font-weight:700}
+.btn.light{background:#f0eff5;color:#383744}
+.btn.red{background:#fff0f0;color:#c33}
+.btn.purple{background:#eeeaff;color:#6553c7}
+.btn.small{padding:8px 10px;font-size:12px}
+input,select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;color:var(--ink);font:inherit;min-width:0}
+label{display:block;font-size:12px;font-weight:700;color:#656573;margin:9px 0 5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.metric{background:#f7f6fb;border-radius:12px;padding:12px}
+.metric small{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}
+.metric strong{font-size:20px;font-weight:800}
+.metric span{font-size:11px;color:var(--muted)}
+.calendar-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.calendar-head strong{font-size:18px}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.weekday{text-align:center;color:#888;font-size:11px;padding:7px 0}
+.day{min-height:69px;background:#fafafd;border-radius:9px;padding:5px 3px;text-align:center;border:1px solid transparent}
+.day.today{border-color:#7464d8}
+.day.other{opacity:.3}
+.daynum{font-size:12px;font-weight:700}
+.dots{display:flex;justify-content:center;gap:3px;flex-wrap:wrap;margin-top:7px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.paidtag{font-size:9px;color:#6553c7;font-weight:800;margin-top:4px}
+.day.selected{background:#eeebff}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.legend span{display:flex;align-items:center;gap:4px;font-size:11px;color:#666}
+.listitem{padding:10px 0;border-bottom:1px solid var(--line)}
+.listitem:last-child{border:0}
+.symbol{font-size:19px;min-width:25px}
+.shiftline{display:flex;align-items:center;gap:9px}
+.shiftline strong{font-size:13px}
+.shiftline small{display:block;color:var(--muted);margin-top:3px}
+.actions{display:flex;gap:5px;margin-left:auto}
+.actions button{border:0;border-radius:8px;padding:7px 9px;background:#f1f0f5;font-size:11px}
+.tabs{display:none}
+.tabs.show{display:block}
+.workbtn{border:1px solid var(--line);border-radius:10px;padding:9px;background:white;font-size:18px}
+.workbtn.chosen{border:2px solid #7464d8;background:#f4f1ff}
+.weekbtn{display:flex;align-items:center;gap:5px;font-size:12px}
+.weekbtn input{width:auto}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
+th,td{padding:10px 7px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:#777;font-weight:600}
+.total{font-weight:800}
+.hidden{display:none!important}
+.notice{background:#f4f1ff;color:#6253b8;padding:10px;border-radius:10px;font-size:12px;line-height:1.6}
+.monthbuttons{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.monthbtn{border:1px solid var(--line);border-radius:9px;padding:9px 3px;background:white;color:#666;font-size:12px}
+.monthbtn.chosen{background:#eeeaff;border:2px solid #7464d8;color:#6553c7;font-weight:800}
+.presetbtn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px 8px;font-weight:700}
+.presetbtn:active{background:#eeeaff}
+.presetgroup{margin:12px 0}
+.presetgroup-title{display:flex;align-items:center;gap:7px;font-weight:800;margin-bottom:7px}
+.presetlist{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.settings-item{padding:12px 0;border-bottom:1px solid var(--line)}
+.settings-item:last-child{border:0}
+.settings-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.settings-fields{display:grid;grid-template-columns:1fr 1fr;gap:5px 9px}
+.settings-fields label{margin-top:5px}
+.preset-edit{display:flex;gap:6px;align-items:center;margin-top:6px}
+.preset-edit input{padding:8px;font-size:12px}
+.preset-edit button{border:0;background:#fff0f0;color:#c33;border-radius:7px;padding:7px}
+.preset-add{margin-top:8px}
+.smallnote{font-size:11px;color:var(--muted);line-height:1.6}
+hr{border:0;border-top:1px solid var(--line);margin:13px 0}
+@media(min-width:600px){main{padding-top:20px}.day{min-height:83px}}
+</style>
 </head>
 <body>
+<header>
+<h1>🗓️ マイシフト</h1>
+<nav>
+<button class="active" data-tab="mine">マイシフト</button>
+<button data-tab="register">シフト登録</button>
+<button data-tab="summary">給与計算</button>
+<button data-tab="settings">勤務先設定</button>
+</nav>
+</header>
+
+<main>
+<section id="mine" class="tabs show">
+<div class="card">
+ <div class="row between">
+  <div>
+   <div class="muted">選択中の月</div>
+   <h2 id="monthTitle" style="font-size:22px;margin:3px 0">2026年12月</h2>
+  </div>
+  <div class="row">
+   <button class="btn light small" id="prevMonth">‹</button>
+   <button class="btn light small" id="nextMonth">›</button>
+  </div>
+ </div>
+</div>
+
+<div class="card">
+ <div class="calendar-head">
+  <button class="btn light small" id="todayBtn">今月</button>
+  <strong id="calendarMonth"></strong>
+  <div class="row">
+   <button class="btn light small" id="calPrev">‹</button>
+   <button class="btn light small" id="calNext">›</button>
+  </div>
+ </div>
+ <div class="calendar" id="calendar"></div>
+ <div class="legend" id="legend"></div>
+</div>
+
+<div class="card">
+ <div class="row between">
+  <h2 id="selectedDateTitle">選択日のシフト</h2>
+  <button class="btn purple small" id="paidForDate">＋ 有給</button>
+ </div>
+ <div id="dayShifts"></div>
+ <hr>
+ <h3 style="margin-top:0">シフトを追加</h3>
+ <div id="presetArea"></div>
+ <button class="btn light small" id="customShiftToggle" style="width:100%;margin-top:10px">＋ 時間を指定して登録</button>
+ <div id="customShiftArea" class="hidden">
+  <label>勤務先</label>
+  <div class="grid3" id="customWpButtons"></div>
+  <input type="hidden" id="customWp">
+  <div class="grid2">
+   <div><label>開始</label><input type="time" id="customStart" value="16:00"></div>
+   <div><label>終了</label><input type="time" id="customEnd" value="21:45"></div>
+  </div>
+  <label>休憩時間（分）</label>
+  <input type="number" id="customBreak" min="0" value="0">
+  <button class="btn" id="customSave" style="width:100%;margin-top:10px">登録する</button>
+ </div>
+ <div id="paidForm" class="hidden">
+  <hr>
+  <h3>有給休暇を登録</h3>
+  <label>勤務先</label>
+  <div class="grid3" id="paidWpButtons"></div>
+  <input type="hidden" id="paidWp">
+  <label>有給の給与計算時間</label>
+  <input type="number" id="paidHours" min="0" step=".25" value="5.75">
+  <button class="btn purple" id="savePaid" style="width:100%;margin-top:10px">有給を登録</button>
+ </div>
+</div>
+
+<div class="card">
+ <h2>勤務先別の月間集計</h2>
+ <div id="workplaceMonth"></div>
+</div>
+
+<div class="card">
+ <h2>月間集計</h2>
+ <div class="metrics">
+  <div class="metric"><small>総労働時間</small><strong id="monthHours">0時間</strong></div>
+  <div class="metric"><small>総支給（単発込み）</small><strong id="monthPay">0円</strong></div>
+  <div class="metric"><small>総支給（翌振込分）</small><strong id="nextPay">0円</strong></div>
+  <div class="metric"><small>手取り（翌振込分）</small><strong id="nextTakeHome">0円</strong><span>手取り率84.2％</span></div>
+ </div>
+ <p class="smallnote">※登録したシフトからの概算。即払い分は翌振込分に含みません。</p>
+</div>
+</section>
+
+<section id="register" class="tabs">
+<div class="card">
+ <h2>シフト一括登録</h2>
+ <div class="notice">選択した勤務先・曜日・月に同じ勤務時間をまとめて登録します。既に登録済みの日は重複登録しません。</div>
+ <label>勤務先</label>
+ <div class="grid3" id="bulkWpButtons"></div>
+ <input type="hidden" id="bulkWp">
+ <div class="grid2">
+  <div><label>開始</label><input type="time" id="bulkStart" value="16:00"></div>
+  <div><label>終了</label><input type="time" id="bulkEnd" value="21:45"></div>
+ </div>
+ <label>休憩時間（分）</label>
+ <input type="number" id="bulkBreak" min="0" value="0">
+ <label>年</label>
+ <select id="bulkYear"></select>
+ <label>対象月（複数選択可）</label>
+ <div class="monthbuttons" id="bulkMonths"></div>
+ <label>曜日（複数選択可）</label>
+ <div class="grid3" id="bulkWeekdays">
+  <label class="weekbtn"><input type="checkbox" value="1">月</label>
+  <label class="weekbtn"><input type="checkbox" value="2">火</label>
+  <label class="weekbtn"><input type="checkbox" value="3">水</label>
+  <label class="weekbtn"><input type="checkbox" value="4">木</label>
+  <label class="weekbtn"><input type="checkbox" value="5">金</label>
+  <label class="weekbtn"><input type="checkbox" value="6">土</label>
+  <label class="weekbtn"><input type="checkbox" value="0">日</label>
+ </div>
+ <button class="btn" id="bulkAdd" style="width:100%;margin-top:14px">選択条件で一括登録</button>
+ <p class="muted" id="bulkResult"></p>
+</div>
+
+<div class="card">
+ <h2>シフト一括削除</h2>
+ <div class="notice">指定した勤務先・曜日・月の通常シフトを削除します。有給は削除対象外です。</div>
+ <label>勤務先</label>
+ <div class="grid3" id="deleteWpButtons"></div>
+ <input type="hidden" id="deleteWp">
+ <label>年</label>
+ <select id="deleteYear"></select>
+ <label>対象月（複数選択可）</label>
+ <div class="monthbuttons" id="deleteMonths"></div>
+ <label>曜日</label>
+ <div class="grid3" id="deleteWeekdays">
+  <label class="weekbtn"><input type="checkbox" value="1">月</label>
+  <label class="weekbtn"><input type="checkbox" value="2">火</label>
+  <label class="weekbtn"><input type="checkbox" value="3">水</label>
+  <label class="weekbtn"><input type="checkbox" value="4">木</label>
+  <label class="weekbtn"><input type="checkbox" value="5">金</label>
+  <label class="weekbtn"><input type="checkbox" value="6">土</label>
+  <label class="weekbtn"><input type="checkbox" value="0">日</label>
+ </div>
+ <button class="btn red" id="bulkDelete" style="width:100%;margin-top:14px">条件に一致するシフトを削除</button>
+</div>
+</section>
+
+<section id="summary" class="tabs">
+<div class="card">
+ <h2>給与計算・年間勤務履歴</h2>
+ <label>表示する年</label>
+ <select id="summaryYear"></select>
+ <div class="metrics" style="margin-top:12px">
+  <div class="metric"><small>年間実働時間</small><strong id="yearHours">0時間</strong></div>
+  <div class="metric"><small>年間給与見込</small><strong id="yearPay">0円</strong></div>
+  <div class="metric"><small>通常勤務日数</small><strong id="yearDays">0日</strong></div>
+  <div class="metric"><small>有給使用</small><strong id="yearPaidDays">0日</strong></div>
+ </div>
+</div>
+<div class="card">
+ <h2>1〜12月の月別一覧</h2>
+ <div class="tablewrap">
+  <table>
+   <thead><tr><th>月</th><th>実働時間</th><th>通常勤務日数</th><th>有給使用</th><th>有給給与見込</th><th>給与見込</th></tr></thead>
+   <tbody id="yearTable"></tbody>
+  </table>
+ </div>
+</div>
+<div class="card">
+ <h2>勤務先別の年間集計</h2>
+ <div id="yearWorkplaces"></div>
+</div>
+</section>
+
+<section id="settings" class="tabs">
+<div class="card">
+ <h2>勤務先設定</h2>
+ <p class="smallnote">色丸ごとに給与条件・有給条件・シフト時間を設定できます。変更したときだけ保存してください。</p>
+ <div id="settingsList"></div>
+ <hr>
+ <button class="btn light" id="newEmployerToggle" style="width:100%">＋ 新しい勤務先を入力</button>
+ <div id="newEmployerForm" class="hidden">
+  <label>表示する色丸（絵文字）</label>
+  <input id="newSymbol" maxlength="4" placeholder="例：🟠">
+  <div class="settings-fields">
+   <div><label>時給（円）</label><input type="number" id="newRate" value="1200"></div>
+   <div><label>交通費（円/回）</label><input type="number" id="newTransport" value="0"></div>
+   <div><label>締め日</label><select id="newCutoff"></select></div>
+   <div><label>給料日</label><select id="newPayday"></select></div>
+   <div><label>入社日</label><input type="date" id="newHire"></div>
+   <div><label>週の出勤日数</label><select id="newDays"></select></div>
+  </div>
+  <button class="btn" id="newEmployerSave" style="width:100%;margin-top:12px">勤務先を追加</button>
+ </div>
+</div>
+<div class="card">
+ <h2>手取り計算</h2>
+ <div class="row between">
+  <span>手取り率</span><strong>84.2％</strong>
+ </div>
+ <p class="smallnote">総支給額に84.2％を掛けて概算します。</p>
+</div>
+<div class="card">
+ <h2>データのバックアップ</h2>
+ <p class="muted">機種変更やブラウザ変更に備えて、シフトデータを保存できます。</p>
+ <button class="btn light" id="exportData" style="width:100%">データを書き出す</button>
+ <label>バックアップデータを読み込む</label>
+ <input type="file" id="importFile" accept="application/json">
+</div>
+</section>
+</main>
+
+<script>
+const KEY="myShiftData_v1";
+const TAKE_HOME_RATE=.842;
+
+const defaults=[
+{id:"wp_sbs",symbol:"🟣",rate:1450,transport:200,payday:25,cutoff:31,instant:false,paidHours:5.75,nightRate:0,hireDate:"",weeklyDays:0,presets:[["16:00","21:45",0],["16:00","21:00",0]]},
+{id:"wp_asmo",symbol:"🩷",rate:1280,transport:0,payday:31,cutoff:31,instant:false,paidHours:3,nightRate:0,hireDate:"",weeklyDays:0,presets:[["06:00","10:00",0],["15:30","18:30",0]]},
+{id:"wp_hutech",symbol:"🩵",rate:1280,transport:200,payday:15,cutoff:31,instant:false,paidHours:3.75,nightRate:0,hireDate:"",weeklyDays:0,presets:[["21:00","00:45",0]]},
+{id:"wp_griffith",symbol:"🟢",rate:1350,transport:360,payday:15,cutoff:31,instant:false,paidHours:5,nightRate:0,hireDate:"",weeklyDays:0,presets:[]},
+{id:"wp_wakashachiya",symbol:"🔴",rate:1300,transport:500,payday:0,cutoff:31,instant:true,paidHours:4,nightRate:0,hireDate:"",weeklyDays:0,presets:[["11:00","15:00",0]]},
+{id:"wp_torisan",symbol:"⚫️",rate:1280,transport:500,payday:0,cutoff:31,instant:true,paidHours:5,nightRate:0,hireDate:"",weeklyDays:0,presets:[["11:30","16:30",0]]}
+];
+
+function loadData(){
+ let old=null;
+ try{old=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ if(!old||!Array.isArray(old.shifts))return {shifts:[],employers:defaults.map(x=>({...x,presets:x.presets.map(p=>[...p])}))};
+ let saved=Array.isArray(old.employers)?old.employers:[];
+ let merged=defaults.map(d=>{
+  let found=saved.find(x=>x.id===d.id);
+  return found?{...d,...found,presets:Array.isArray(found.presets)?found.presets:d.presets.map(p=>[...p])}:{...d,presets:d.presets.map(p=>[...p])};
+ });
+ saved.filter(x=>!merged.some(d=>d.id===x.id)).forEach(x=>merged.push({...x,presets:x.presets||[]}));
+ return {...old,shifts:old.shifts,employers:merged};
+}
+let data=loadData();
+let viewDate=new Date();viewDate.setDate(1);
+let selectedDate=isoDate(new Date());
+let selectedPaidWp="wp_sbs",selectedBulkWp="wp_sbs",selectedDeleteWp="wp_sbs",selectedCustomWp="wp_sbs";
+let bulkMonths=new Set([new Date().getMonth()+1]);
+let deleteMonths=new Set([new Date().getMonth()+1]);
+
+function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+function emp(id){return data.employers.find(x=>x.id===id)||data.employers[0]}
+function yen(n){return Math.round(n||0).toLocaleString("ja-JP")+"円"}
+function isoDate(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function parseDate(s){let a=s.split("-").map(Number);return new Date(a[0],a[1]-1,a[2])}
+function monthKey(s){return s.slice(0,7)}
+function duration(s,e){let [sh,sm]=s.split(":").map(Number),[eh,em]=e.split(":").map(Number);let n=eh*60+em-(sh*60+sm);if(n<0)n+=1440;return n}
+function getMinutes(s){return s.type==="paid"?0:Math.max(0,duration(s.start,s.end)-Number(s.breakMinutes||0))}
+function getPay(s){
+ let w=emp(s.wp);
+ if(s.type==="paid")return Number(s.amount||0);
+ let mins=getMinutes(s),start=Number(s.start.slice(0,2))*60+Number(s.start.slice(3,5)),night=0;
+ for(let i=0;i<mins;i++){let t=(start+i)%1440;if(t>=1320||t<300)night++}
+ let day=Math.max(0,mins-night),nr=Number(w.nightRate)||Number(w.rate)*1.25;
+ return day/60*Number(w.rate)+night/60*nr+Number(w.transport||0);
+}
+function fmtHours(m){return (m/60).toFixed(2).replace(/\.?0+$/,"")+"時間"}
+function shiftsInMonth(key){return data.shifts.filter(s=>monthKey(s.date)===key)}
+function monthStats(key){
+ let a=shiftsInMonth(key),work=a.filter(s=>s.type!=="paid"),paid=a.filter(s=>s.type==="paid");
+ return {minutes:work.reduce((v,s)=>v+getMinutes(s),0),pay:a.reduce((v,s)=>v+getPay(s),0),days:new Set(work.map(s=>s.date)).size,paidDays:paid.length,paidPay:paid.reduce((v,s)=>v+getPay(s),0)};
+}
+function payMonthForShift(s){
+ let w=emp(s.wp);
+ if(w.instant||Number(w.payday)===0)return null;
+ let d=parseDate(s.date),cut=Number(w.cutoff||31),payday=Number(w.payday||31);
+ let sameCycle=d.getDate()<=cut;
+ let monthOffset=(payday>cut&&sameCycle)?0:1;
+ let target=new Date(d.getFullYear(),d.getMonth()+monthOffset,1);
+ return target.getFullYear()+"-"+String(target.getMonth()+1).padStart(2,"0");
+}
+function depositEstimate(key){
+ return shiftsInMonth(key).reduce((v,s)=>{
+  let w=emp(s.wp);
+  if(w.instant)return v;
+  return v+getPay(s);
+ },0);
+}
+function nextDepositEstimate(key){
+ let [y,m]=key.split("-").map(Number),target=new Date(y,m,1),targetKey=isoDate(target).slice(0,7);
+ return data.shifts.filter(s=>payMonthForShift(s)===targetKey).reduce((v,s)=>v+getPay(s),0);
+}
+function showTab(id){
+ document.querySelectorAll(".tabs").forEach(x=>x.classList.toggle("show",x.id===id));
+ document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===id));
+ if(id==="mine")renderMine();
+ if(id==="summary")renderSummary();
+ if(id==="settings")renderSettings();
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+function makeWpButtons(containerId,inputId,chosen){
+ let box=document.getElementById(containerId);if(!box)return;box.innerHTML="";
+ data.employers.forEach(w=>{
+  let b=document.createElement("button");b.className="workbtn"+(chosen===w.id?" chosen":"");b.textContent=w.symbol;
+  b.onclick=()=>{document.getElementById(inputId).value=w.id;box.querySelectorAll("button").forEach(x=>x.classList.remove("chosen"));b.classList.add("chosen")};
+  box.appendChild(b);
+ });
+ let input=document.getElementById(inputId);if(input)input.value=chosen;
+}
+function renderWpButtons(){
+ makeWpButtons("paidWpButtons","paidWp",selectedPaidWp);
+ makeWpButtons("bulkWpButtons","bulkWp",selectedBulkWp);
+ makeWpButtons("deleteWpButtons","deleteWp",selectedDeleteWp);
+ makeWpButtons("customWpButtons","customWp",selectedCustomWp);
+}
+function fillYearSelect(id){
+ let s=document.getElementById(id);s.innerHTML="";let now=new Date().getFullYear();
+ for(let y=now-2;y<=now+3;y++){let o=document.createElement("option");o.value=y;o.textContent=y+"年";s.appendChild(o)}
+ s.value=now;
+}
+function renderMonthButtons(id,set){
+ let box=document.getElementById(id);box.innerHTML="";
+ for(let m=1;m<=12;m++){
+  let b=document.createElement("button");b.className="monthbtn"+(set.has(m)?" chosen":"");b.textContent=m+"月";
+  b.onclick=()=>{set.has(m)?set.delete(m):set.add(m);renderMonthButtons(id,set)};
+  box.appendChild(b);
+ }
+}
+function renderMine(){
+ let key=isoDate(viewDate).slice(0,7),stats=monthStats(key),next=nextMonthKey(key);
+ document.getElementById("monthTitle").textContent=viewDate.getFullYear()+"年"+(viewDate.getMonth()+1)+"月";
+ document.getElementById("calendarMonth").textContent=viewDate.getFullYear()+"年"+(viewDate.getMonth()+1)+"月";
+ document.getElementById("monthHours").textContent=fmtHours(stats.minutes);
+ document.getElementById("monthPay").textContent=yen(stats.pay);
+ let deposit=nextDepositEstimate(key);
+ document.getElementById("nextPay").textContent=yen(deposit);
+ document.getElementById("nextTakeHome").textContent=yen(deposit*TAKE_HOME_RATE);
+ renderCalendar();renderSelectedDay();renderMonthWorkplaces(key);renderPresetArea();
+}
+function renderCalendar(){
+ let y=viewDate.getFullYear(),m=viewDate.getMonth(),first=new Date(y,m,1),start=new Date(y,m,1-first.getDay());
+ let box=document.getElementById("calendar");box.innerHTML="";
+ ["日","月","火","水","木","金","土"].forEach(x=>{let d=document.createElement("div");d.className="weekday";d.textContent=x;box.appendChild(d)});
+ let today=isoDate(new Date());
+ for(let i=0;i<42;i++){
+  let d=new Date(start);d.setDate(start.getDate()+i);let key=isoDate(d),items=data.shifts.filter(s=>s.date===key);
+  let cell=document.createElement("div");cell.className="day"+(d.getMonth()!==m?" other":"")+(key===today?" today":"")+(key===selectedDate?" selected":"");
+  let dots=items.filter(s=>s.type!=="paid").map(s=>'<i class="dot" style="background:'+symbolColor(s.wp)+'"></i>').join("");
+  let paid=items.some(s=>s.type==="paid");
+  cell.innerHTML='<div class="daynum">'+d.getDate()+'</div><div class="dots">'+dots+'</div>'+(paid?'<div class="paidtag">有給</div>':"");
+  cell.onclick=()=>{selectedDate=key;renderMine()};
+  box.appendChild(cell);
+ }
+ let lg=document.getElementById("legend");lg.innerHTML="";
+ data.employers.forEach(w=>{let s=document.createElement("span");s.innerHTML='<i class="dot" style="background:'+symbolColor(w.id)+'"></i>'+w.symbol;lg.appendChild(s)});
+}
+function symbolColor(id){return {"wp_sbs":"#8b69d6","wp_asmo":"#f3a4c7","wp_hutech":"#79cce8","wp_griffith":"#69b985","wp_wakashachiya":"#ed7777","wp_torisan":"#45454b"}[id]||"#999"}
+function renderSelectedDay(){
+ document.getElementById("selectedDateTitle").textContent=selectedDate.replaceAll("-","/")+" のシフト";
+ let list=data.shifts.filter(s=>s.date===selectedDate),box=document.getElementById("dayShifts");box.innerHTML="";
+ if(!list.length){box.innerHTML='<p class="muted">登録されたシフトはありません。</p>';return}
+ list.forEach(s=>{
+  let w=emp(s.wp),el=document.createElement("div");el.className="listitem";
+  let detail=s.type==="paid"?"有給休暇・"+s.hours+"時間":s.start+"〜"+s.end+"（休憩"+(s.breakMinutes||0)+"分）";
+  el.innerHTML='<div class="shiftline"><span class="symbol">'+(s.type==="paid"?"🟪":w.symbol)+'</span><div><strong>'+detail+'</strong><small>'+yen(getPay(s))+'</small></div><div class="actions"><button data-delete>削除</button></div></div>';
+  el.querySelector("[data-delete]").onclick=()=>deleteShift(s.id);box.appendChild(el);
+ });
+}
+function renderPresetArea(){
+ let box=document.getElementById("presetArea");box.innerHTML="";
+ data.employers.forEach(w=>{
+  if(!w.presets||!w.presets.length)return;
+  let group=document.createElement("div");group.className="presetgroup";
+  let title=document.createElement("div");title.className="presetgroup-title";title.innerHTML='<span class="symbol">'+w.symbol+'</span>';group.appendChild(title);
+  let list=document.createElement("div");list.className="presetlist";
+  w.presets.forEach(p=>{
+   let b=document.createElement("button");b.className="presetbtn";b.textContent=p[0]+"〜"+p[1];
+   b.onclick=()=>addShift(selectedDate,w.id,p[0],p[1],p[2]||0);list.appendChild(b);
+  });
+  group.appendChild(list);box.appendChild(group);
+ });
+}
+function renderMonthWorkplaces(key){
+ let box=document.getElementById("workplaceMonth");box.innerHTML="";
+ data.employers.forEach(w=>{
+  let a=shiftsInMonth(key).filter(s=>s.wp===w.id),mins=a.filter(s=>s.type!=="paid").reduce((v,s)=>v+getMinutes(s),0),pay=a.reduce((v,s)=>v+getPay(s),0);
+  let el=document.createElement("div");el.className="listitem";el.innerHTML='<div class="row between"><div class="row"><span class="symbol">'+w.symbol+'</span><strong>'+fmtHours(mins)+'</strong></div><strong>'+yen(pay)+'</strong></div>';box.appendChild(el);
+ });
+}
+function addShift(date,wp,start,end,br){
+ if(data.shifts.some(s=>s.date===date&&s.wp===wp&&s.type!=="paid"&&s.start===start&&s.end===end)){
+  alert("同じシフトが既に登録されています");return;
+ }
+ data.shifts.push({id:String(Date.now())+Math.random(),date,wp,type:"work",start,end,breakMinutes:br||0});
+ save();renderMine();
+}
+function deleteShift(id){
+ if(!confirm("この登録を削除しますか？"))return;
+ data.shifts=data.shifts.filter(s=>s.id!==id);save();renderMine();
+}
+document.getElementById("customShiftToggle").onclick=()=>{
+ document.getElementById("customShiftArea").classList.toggle("hidden");
+};
+document.getElementById("customSave").onclick=()=>{
+ let wp=document.getElementById("customWp").value,start=document.getElementById("customStart").value,end=document.getElementById("customEnd").value,br=Number(document.getElementById("customBreak").value)||0;
+ if(!wp||!start||!end||duration(start,end)<=br){alert("勤務先・時間・休憩を確認してください");return}
+ addShift(selectedDate,wp,start,end,br);
+};
+document.getElementById("paidForDate").onclick=()=>{
+ document.getElementById("paidForm").classList.toggle("hidden");
+};
+document.getElementById("savePaid").onclick=()=>{
+ let wp=document.getElementById("paidWp").value,hours=Number(document.getElementById("paidHours").value);
+ if(!wp||hours<=0){alert("勤務先と有給時間を入力してください");return}
+ let w=emp(wp),amount=hours*Number(w.rate);
+ data.shifts.push({id:String(Date.now())+Math.random(),date:selectedDate,wp,type:"paid",hours,amount});
+ save();document.getElementById("paidForm").classList.add("hidden");renderMine();
+};
+document.getElementById("prevMonth").onclick=document.getElementById("calPrev").onclick=()=>{viewDate.setMonth(viewDate.getMonth()-1);renderMine()};
+document.getElementById("nextMonth").onclick=document.getElementById("calNext").onclick=()=>{viewDate.setMonth(viewDate.getMonth()+1);renderMine()};
+document.getElementById("todayBtn").onclick=()=>{viewDate=new Date();viewDate.setDate(1);selectedDate=isoDate(new Date());renderMine()};
+function selectedWeekdays(id){return [...document.querySelectorAll("#"+id+" input:checked")].map(x=>Number(x.value))}
+document.getElementById("bulkAdd").onclick=()=>{
+ let wp=document.getElementById("bulkWp").value,y=Number(document.getElementById("bulkYear").value),months=[...bulkMonths],days=selectedWeekdays("bulkWeekdays");
+ let start=document.getElementById("bulkStart").value,end=document.getElementById("bulkEnd").value,br=Number(document.getElementById("bulkBreak").value)||0;
+ if(!wp||!days.length||!months.length||!start||!end){alert("勤務先・月・曜日・時間を選択してください");return}
+ if(duration(start,end)<=br){alert("勤務時間と休憩時間を確認してください");return}
+ let count=0,skip=0;
+ months.forEach(m=>{
+  let last=new Date(y,m,0).getDate();
+  for(let d=1;d<=last;d++){
+   let date=isoDate(new Date(y,m-1,d));
+   if(!days.includes(new Date(y,m-1,d).getDay()))continue;
+   if(data.shifts.some(s=>s.date===date&&s.wp===wp)){skip++;continue}
+   data.shifts.push({id:String(Date.now())+Math.random(),date,wp,type:"work",start,end,breakMinutes:br});count++;
+  }
+ });
+ save();document.getElementById("bulkResult").textContent=count+"件登録、"+skip+"件スキップしました。";renderMine();
+};
+document.getElementById("bulkDelete").onclick=()=>{
+ let wp=document.getElementById("deleteWp").value,y=Number(document.getElementById("deleteYear").value),months=[...deleteMonths],days=selectedWeekdays("deleteWeekdays");
+ if(!wp||!days.length||!months.length){alert("勤務先・月・曜日を選択してください");return}
+ let targets=data.shifts.filter(s=>s.type!=="paid"&&s.wp===wp&&Number(s.date.slice(0,4))===y&&months.includes(Number(s.date.slice(5,7)))&&days.includes(parseDate(s.date).getDay()));
+ if(!targets.length){alert("該当するシフトはありません");return}
+ if(!confirm(targets.length+"件のシフトを削除します。よろしいですか？"))return;
+ let ids=new Set(targets.map(s=>s.id));data.shifts=data.shifts.filter(s=>!ids.has(s.id));save();renderMine();alert(targets.length+"件削除しました");
+};
+
+function renderSummary(){
+ let y=Number(document.getElementById("summaryYear").value),all=data.shifts.filter(s=>Number(s.date.slice(0,4))===y);
+ let mins=all.filter(s=>s.type!=="paid").reduce((v,s)=>v+getMinutes(s),0);
+ document.getElementById("yearHours").textContent=fmtHours(mins);
+ document.getElementById("yearPay").textContent=yen(all.reduce((v,s)=>v+getPay(s),0));
+ document.getElementById("yearDays").textContent=new Set(all.filter(s=>s.type!=="paid").map(s=>s.date)).size+"日";
+ document.getElementById("yearPaidDays").textContent=all.filter(s=>s.type==="paid").length+"日";
+ let tb=document.getElementById("yearTable");tb.innerHTML="";
+ for(let m=1;m<=12;m++){
+  let key=y+"-"+String(m).padStart(2,"0"),st=monthStats(key),tr=document.createElement("tr");
+  tr.innerHTML="<td>"+m+"月</td><td>"+fmtHours(st.minutes)+"</td><td>"+st.days+"日</td><td>"+st.paidDays+"日</td><td>"+yen(st.paidPay)+"</td><td class='total'>"+yen(st.pay)+"</td>";tb.appendChild(tr);
+ }
+ let box=document.getElementById("yearWorkplaces");box.innerHTML="";
+ data.employers.forEach(w=>{
+  let a=all.filter(s=>s.wp===w.id),mm=a.filter(s=>s.type!=="paid").reduce((v,s)=>v+getMinutes(s),0),p=a.reduce((v,s)=>v+getPay(s),0);
+  let el=document.createElement("div");el.className="listitem";el.innerHTML='<div class="row between"><span>'+w.symbol+'　'+fmtHours(mm)+'</span><strong>'+yen(p)+'</strong></div>';box.appendChild(el);
+ });
+}
+document.getElementById("summaryYear").onchange=renderSummary;
+
+const grantTable={1:[0,1,2,2,3,3,3],2:[0,3,4,4,5,6,6],3:[0,5,6,6,8,9,10],4:[0,7,8,9,10,12,13],5:[0,10,11,12,14,16,18],6:[0,10,11,12,14,16,18],7:[0,10,11,12,14,16,18]};
+function grantedDays(w,asOf=new Date()){
+ if(!w.hireDate||!Number(w.weeklyDays))return 0;
+ let hire=parseDate(w.hireDate),days=Number(w.weeklyDays),years=0,total=0;
+ let first=new Date(hire);first.setMonth(first.getMonth()+6);
+ if(asOf<first)return 0;
+ let full=days>=5;
+ let schedule=full?[10,11,12,14,16,18,20]:grantTable[days]||[];
+ let grantDate=new Date(first);
+ for(let i=0;i<12;i++){
+  if(grantDate>asOf)break;
+  let amount=full?(i===0?10:Math.min(20,10+i)):schedule[Math.min(i+1,6)];
+  if(amount)total+=amount;
+  grantDate.setFullYear(grantDate.getFullYear()+1);
+ }
+ return total;
+}
+function usedPaidDays(w){return data.shifts.filter(s=>s.wp===w.id&&s.type==="paid").length}
+function renderSettings(){
+ let box=document.getElementById("settingsList");box.innerHTML="";
+ data.employers.forEach(w=>{
+  let el=document.createElement("div");el.className="settings-item";
+  let granted=grantedDays(w),used=usedPaidDays(w),remaining=Math.max(0,granted-used);
+  el.innerHTML=
+   '<div class="settings-head"><strong style="font-size:20px">'+w.symbol+'</strong><span class="muted">'+(w.instant?"即払い":"通常振込")+'</span></div>'+
+   '<div class="settings-fields">'+
+   '<div><label>時給（円）</label><input type="number" data-rate value="'+w.rate+'"></div>'+
+   '<div><label>交通費（円/回）</label><input type="number" data-transport value="'+w.transport+'"></div>'+
+   '<div><label>締め日</label><select data-cutoff></select></div>'+
+   '<div><label>給料日</label><select data-payday></select></div>'+
+   '<div><label>入社日</label><input type="date" data-hire value="'+(w.hireDate||"")+'"></div>'+
+   '<div><label>週の出勤日数</label><select data-days><option value="0">未設定</option><option value="1">週1日</option><option value="2">週2日</option><option value="3">週3日</option><option value="4">週4日</option><option value="5">週5日以上</option></select></div>'+
+   '<div><label>有給日数（累計付与）</label><input value="'+granted+'日" disabled></div>'+
+   '<div><label>有給残数</label><input value="'+remaining+'日（使用 '+used+'日）" disabled></div>'+
+   '<div><label>有給の給与計算時間</label><input type="number" step=".25" data-paid value="'+w.paidHours+'"></div>'+
+   '<div><label>夜間時給（0なら時給×1.25）</label><input type="number" data-night value="'+(w.nightRate||0)+'"></div>'+
+   '</div><h3>シフト時間の登録</h3><div data-presets></div>'+
+   '<button class="btn light small preset-add" data-addpreset>＋ 時間を追加</button>'+
+   '<button class="btn small" data-save style="width:100%;margin-top:12px">この勤務先を保存</button>';
+  let cutoff=el.querySelector("[data-cutoff]"),payday=el.querySelector("[data-payday]");
+  for(let d=1;d<=31;d++){let o=document.createElement("option");o.value=d;o.textContent=d===31?"末日":d+"日";cutoff.appendChild(o)}
+  cutoff.value=w.cutoff||31;
+  [[15,"15日"],[25,"25日"],[31,"末日"],[0,"即払い"]].forEach(([v,t])=>{let o=document.createElement("option");o.value=v;o.textContent=t;payday.appendChild(o)});
+  payday.value=w.instant?0:w.payday;
+  el.querySelector("[data-days]").value=w.weeklyDays||0;
+  let presetBox=el.querySelector("[data-presets]");
+  function drawPresets(){
+   presetBox.innerHTML="";
+   (w.presets||[]).forEach((p,i)=>{
+    let line=document.createElement("div");line.className="preset-edit";
+    line.innerHTML='<input type="time" data-start value="'+p[0]+'"><span>〜</span><input type="time" data-end value="'+p[1]+'"><input type="number" data-break value="'+(p[2]||0)+'" placeholder="休憩分"><button data-remove>削除</button>';
+    line.querySelector("[data-remove]").onclick=()=>{w.presets.splice(i,1);drawPresets()};
+    presetBox.appendChild(line);
+   });
+  }
+  drawPresets();
+  el.querySelector("[data-addpreset]").onclick=()=>{w.presets=w.presets||[];w.presets.push(["16:00","21:00",0]);drawPresets()};
+  el.querySelector("[data-save]").onclick=()=>{
+   w.rate=Number(el.querySelector("[data-rate]").value)||0;
+   w.transport=Number(el.querySelector("[data-transport]").value)||0;
+   w.cutoff=Number(cutoff.value);
+   w.payday=Number(payday.value);w.instant=w.payday===0;
+   w.hireDate=el.querySelector("[data-hire]").value;
+   w.weeklyDays=Number(el.querySelector("[data-days]").value);
+   w.paidHours=Number(el.querySelector("[data-paid]").value)||0;
+   w.nightRate=Number(el.querySelector("[data-night]").value)||0;
+   w.presets=[...presetBox.querySelectorAll(".preset-edit")].map(line=>[line.querySelector("[data-start]").value,line.querySelector("[data-end]").value,Number(line.querySelector("[data-break]").value)||0]).filter(p=>p[0]&&p[1]);
+   save();alert(w.symbol+" の設定を保存しました");renderMine();renderSettings();
+  };
+  box.appendChild(el);
+ });
+}
+function fillNewOptions(){
+ let c=document.getElementById("newCutoff"),p=document.getElementById("newPayday"),d=document.getElementById("newDays");
+ c.innerHTML="";for(let i=1;i<=31;i++){let o=document.createElement("option");o.value=i;o.textContent=i===31?"末日":i+"日";c.appendChild(o)}
+ p.innerHTML="";[[15,"15日"],[25,"25日"],[31,"末日"],[0,"即払い"]].forEach(([v,t])=>{let o=document.createElement("option");o.value=v;o.textContent=t;p.appendChild(o)});
+ d.innerHTML='<option value="0">未設定</option>'+[1,2,3,4,5].map(n=>'<option value="'+n+'">'+(n===5?"週5日以上":"週"+n+"日")+'</option>').join("");
+}
+document.getElementById("newEmployerToggle").onclick=()=>document.getElementById("newEmployerForm").classList.toggle("hidden");
+document.getElementById("newEmployerSave").onclick=()=>{
+ let symbol=document.getElementById("newSymbol").value.trim();
+ if(!symbol){alert("色丸として使う絵文字を入力してください");return}
+ let id="wp_custom_"+Date.now();
+ let payday=Number(document.getElementById("newPayday").value);
+ data.employers.push({id,symbol,rate:Number(document.getElementById("newRate").value)||0,transport:Number(document.getElementById("newTransport").value)||0,cutoff:Number(document.getElementById("newCutoff").value),payday,instant:payday===0,paidHours:0,nightRate:0,hireDate:document.getElementById("newHire").value,weeklyDays:Number(document.getElementById("newDays").value),presets:[]});
+ save();document.getElementById("newSymbol").value="";document.getElementById("newEmployerForm").classList.add("hidden");renderSettings();renderMine();renderWpButtons();alert("勤務先を追加しました");
+};
+
+document.getElementById("exportData").onclick=()=>{
+ let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);a.download="my-shift-backup.json";a.click();URL.revokeObjectURL(a.href);
+};
+document.getElementById("importFile").onchange=async e=>{
+ let f=e.target.files[0];if(!f)return;
+ try{
+  let x=JSON.parse(await f.text());
+  if(!Array.isArray(x.shifts)||!Array.isArray(x.employers))throw Error();
+  if(!confirm("現在のデータをバックアップデータで置き換えますか？"))return;
+  data=x;save();renderWpButtons();renderMine();renderSummary();renderSettings();alert("読み込みました");
+ }catch(err){alert("ファイルを読み込めませんでした")}
+ e.target.value="";
+};
+
+function init(){
+ let now=new Date(),today=isoDate(now);selectedDate=today;
+ ["bulkYear","deleteYear","summaryYear"].forEach(fillYearSelect);
+ document.getElementById("summaryYear").value=now.getFullYear();
+ document.getElementById("bulkYear").value=now.getFullYear();
+ document.getElementById("deleteYear").value=now.getFullYear();
+ renderMonthButtons("bulkMonths",bulkMonths);renderMonthButtons("deleteMonths",deleteMonths);
+ fillNewOptions();renderWpButtons();renderMine();renderSummary();
+}
+init();
+</script>
 </body>
 </html>
