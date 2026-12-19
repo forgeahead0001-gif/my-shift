@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -7,77 +6,34 @@
 <title>マイシフト</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#f6f6f8;color:#333;
- font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
- font-size:14px;padding-bottom:calc(72px + env(safe-area-inset-bottom));
-}
+body{margin:0;background:#f6f6f8;color:#333;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;font-size:14px;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 button{cursor:pointer;font:inherit}
 main{padding:12px;max-width:700px;margin:auto}
-.page{display:none}
-.page.active{display:block}
+.page{display:none}.page.active{display:block}
 .panel{background:white;border-radius:13px;padding:13px;margin-bottom:12px}
 h3{font-size:14px;margin:0 0 12px}
-.monthbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.monthbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .monthbar button{border:0;background:#f1f1f3;border-radius:8px;padding:8px 14px;font-size:18px}
 .monthbar strong{font-size:18px}
 
-/* カレンダー */
-.calendar{
- display:grid;
- grid-template-columns:repeat(7,minmax(0,1fr));
- grid-template-rows:repeat(7,auto);
- gap:4px;
- width:100%;
- min-width:0;
-}
+/* コンパクトカレンダー */
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(7,auto);gap:3px;width:100%;min-width:0}
 .calendar>*{min-width:0;max-width:100%}
-.dayname{
- min-width:0;width:100%;text-align:center;
- color:#888;font-size:11px;padding:5px 0;
- grid-row:1;
-}
-.day{
- display:block;width:100%;min-width:0;max-width:100%;
- min-height:65px;padding:5px 2px;
- background:#fafafa;border:1px solid #eee;
- border-radius:8px;text-align:left;overflow:hidden;
-}
-.day.empty{
- width:100%;min-width:0;background:transparent;border:0;
-}
+.dayname{width:100%;text-align:center;color:#888;font-size:10px;padding:3px 0;grid-row:1}
+.day{display:block;width:100%;min-width:0;min-height:49px;padding:3px 1px;background:#fafafa;border:1px solid #eee;border-radius:7px;text-align:left;overflow:hidden}
+.day.empty{background:transparent;border:0}
 .day.selected{border:2px solid #555;background:#f5f5f5}
 .day.today{background:#fff9e8}
-.daytop{display:flex;flex-direction:column;align-items:flex-start;min-height:25px}
-.day-money{font-size:11px;line-height:12px;height:12px}
-.daynum{font-size:12px;font-weight:bold}
-.dot{
- width:100%;font-size:10px;line-height:1.5;
- white-space:nowrap;overflow:hidden;text-overflow:clip;
-}
+.daytop{display:flex;align-items:center;gap:2px;min-height:16px;white-space:nowrap}
+.daynum{font-size:11px;font-weight:bold;line-height:15px}
+.day-money{font-size:10px;line-height:15px}
+.dot{width:100%;font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:clip}
 
-/* 集計カード */
-.summary-grid{
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- gap:8px;width:100%;
-}
-.summary-item{
- display:flex;flex-direction:column;justify-content:space-between;
- min-width:0;width:100%;min-height:76px;
- padding:11px 9px;background:#fafafa;
- border:1px solid #e5e5e5;border-radius:9px;overflow:hidden;
-}
-.summary-label{
- font-size:11px;line-height:1.5;color:#888;
- overflow-wrap:anywhere;
-}
-.summary-value{
- display:block;width:100%;margin-top:6px;
- font-size:17px;line-height:1.4;font-weight:bold;
- white-space:normal;overflow-wrap:anywhere;word-break:break-word;
- font-variant-numeric:tabular-nums;
-}
+/* 集計 */
+.summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+.summary-item{display:flex;flex-direction:column;justify-content:space-between;min-width:0;min-height:76px;padding:11px 9px;background:#fafafa;border:1px solid #e5e5e5;border-radius:9px;overflow:hidden}
+.summary-label{font-size:11px;line-height:1.5;color:#888;overflow-wrap:anywhere}
+.summary-value{display:block;width:100%;margin-top:6px;font-size:17px;line-height:1.4;font-weight:bold;white-space:normal;overflow-wrap:anywhere;word-break:break-word;font-variant-numeric:tabular-nums}
 
 input,select{font:inherit;border:1px solid #ddd;border-radius:8px;padding:9px;background:white;max-width:100%}
 .field{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
@@ -104,68 +60,31 @@ input,select{font:inherit;border:1px solid #ddd;border-radius:8px;padding:9px;ba
 .yearly-table tfoot td{font-weight:bold;background:#fafafa}
 
 /* 下部タブ */
-.bottom-nav{
- position:fixed;bottom:0;left:0;right:0;z-index:20;
- display:flex;background:rgba(255,255,255,.97);
- border-top:1px solid #e9e9e9;
- padding:7px 3px calc(7px + env(safe-area-inset-bottom));
-}
-.bottom-nav button{
- flex:1;border:0;background:none;color:#999;font-size:10px;
- padding:5px 1px 3px;display:flex;flex-direction:column;
- align-items:center;justify-content:center;gap:3px;
-}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;background:rgba(255,255,255,.97);border-top:1px solid #e9e9e9;padding:7px 3px calc(7px + env(safe-area-inset-bottom))}
+.bottom-nav button{flex:1;border:0;background:none;color:#999;font-size:10px;padding:5px 1px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .bottom-nav button .nav-icon{font-size:21px;line-height:1.2}
 .bottom-nav button.active{color:#333;font-weight:bold}
 .bottom-nav button.active .nav-icon{transform:translateY(-1px)}
 
-/* 背景 */
-.sheet-backdrop{
- position:fixed;inset:0;background:rgba(0,0,0,.25);
- z-index:29;opacity:0;visibility:hidden;
- transition:opacity .28s ease,visibility .28s;
-}
+/* 下から出るパネル */
+.sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:29;opacity:0;visibility:hidden;transition:opacity .28s ease,visibility .28s}
 .sheet-backdrop.open{opacity:1;visibility:visible}
-
-/* 下から出るシフトパネル */
-.day-sheet{
- position:fixed;z-index:30;left:0;right:0;
- bottom:calc(65px + env(safe-area-inset-bottom));
- max-width:700px;margin:auto;background:#fff;
- border-radius:20px 20px 0 0;
- box-shadow:0 -5px 25px rgba(0,0,0,.12);
- max-height:76vh;overflow-y:auto;overscroll-behavior:contain;
- padding:0 16px 22px;
- transform:translateY(calc(100% + 30px));
- visibility:hidden;
- transition:transform .34s cubic-bezier(.22,.8,.25,1),visibility .34s;
-}
+.day-sheet{position:fixed;z-index:30;left:0;right:0;bottom:calc(65px + env(safe-area-inset-bottom));max-width:700px;margin:auto;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -5px 25px rgba(0,0,0,.12);max-height:76vh;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 22px;transform:translateY(calc(100% + 30px));visibility:hidden;transition:transform .34s cubic-bezier(.22,.8,.25,1),visibility .34s}
 .day-sheet.open{transform:translateY(0);visibility:visible}
 .sheet-handle-area{position:sticky;top:0;z-index:2;background:white;padding:10px 0 12px}
 .sheet-handle{width:38px;height:4px;border-radius:5px;background:#ddd;margin:0 auto}
 .sheet-heading{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
 .sheet-date{font-size:16px;font-weight:bold}
 .sheet-close{border:0;background:#f2f2f4;color:#666;border-radius:50%;width:30px;height:30px;font-size:18px;line-height:1}
-.sheet-caption{font-size:11px;color:#999;margin:5px 0 10px}
-.preset-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.preset{
- border:1px solid #e4e4e4;background:#fff;border-radius:11px;
- padding:13px 6px;font-size:12px;display:flex;
- align-items:center;justify-content:center;gap:7px;
- min-width:0;min-height:48px;
-}
-.preset:active{background:#f1f1f1}
-.preset-emoji{font-size:18px}
-.preset-time{white-space:nowrap}
-.paid-area{border-top:1px solid #eee;padding-top:12px;margin-top:13px}
-.paid-title{font-size:11px;color:#888;margin-bottom:8px}
-.paid-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.paidbtn{border-color:#e4d3a6;background:#fffaf0}
-.shift-section-title{font-size:12px;font-weight:bold;margin:17px 0 5px}
-.shiftline{
- display:flex;justify-content:space-between;align-items:center;
- padding:9px 0;border-bottom:1px solid #eee;gap:8px;
-}
+
+/* 日当 */
+.day-pay{margin:0 0 12px;padding:12px;background:#f7f7f8;border:1px solid #e5e5e5;border-radius:10px}
+.day-pay-total{font-size:21px;font-weight:bold;line-height:1.4}
+.day-pay-breakdown{font-size:12px;font-weight:normal;color:#777;margin-left:5px}
+
+/* 登録済みシフト */
+.shift-section-title{font-size:12px;font-weight:bold;margin:12px 0 5px}
+.shiftline{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #eee;gap:8px}
 .shiftline:last-child{border-bottom:0}
 .shiftleft{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
 .shiftleft .emoji{font-size:18px}
@@ -173,20 +92,30 @@ input,select{font:inherit;border:1px solid #ddd;border-radius:8px;padding:9px;ba
 .shift-pay{flex-shrink:0;white-space:nowrap;font-size:12px;font-weight:bold}
 .del{border:0;background:#fff0f0;color:#c44;border-radius:6px;padding:6px 9px;flex-shrink:0}
 
-/* 日当表示 */
-.day-pay{
- margin:0 0 14px;padding:13px;background:#f7f7f8;
- border:1px solid #e5e5e5;border-radius:10px;
-}
-.day-pay-label{font-size:11px;color:#888}
-.day-pay-total{font-size:22px;font-weight:bold;line-height:1.4;margin-top:5px}
-.day-pay-detail{margin-top:9px;font-size:11px;color:#777;line-height:1.7}
-.day-pay-detail .shiftline{padding:6px 0}
+/* シフト追加 */
+.add-shift-button{width:100%;border:1px solid #ddd;background:#fff;border-radius:10px;padding:12px;margin-top:13px;font-weight:bold}
+.add-shift-area{overflow:hidden;max-height:0;opacity:0;transition:max-height .3s ease,opacity .25s ease}
+.add-shift-area.open{max-height:1000px;opacity:1}
+.add-caption{font-size:11px;color:#999;margin:12px 0 8px}
+.preset-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.preset{border:1px solid #e4e4e4;background:#fff;border-radius:11px;padding:13px 6px;font-size:12px;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:48px}
+.preset:active{background:#f1f1f1}
+.preset-emoji{font-size:18px}
+.preset-time{white-space:nowrap}
+.paid-area{border-top:1px solid #eee;padding-top:12px;margin-top:13px}
+.paid-title{font-size:11px;color:#888;margin-bottom:8px}
+.paid-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.paidbtn{border-color:#e4d3a6;background:#fffaf0}
 .empty-summary{font-size:11px;color:#999;padding:8px 0}
 
 @media(max-width:380px){
- .day{min-height:59px;padding:4px 1px}
- .dot{font-size:9px}
+ main{padding:9px}
+ .panel{padding:10px}
+ .calendar{gap:2px}
+ .day{min-height:45px;padding:2px 1px}
+ .dayname{font-size:9px}
+ .daynum{font-size:10px}
+ .dot{font-size:11px}
  .summary-grid{gap:7px}
  .summary-item{min-height:72px;padding:10px 8px}
  .summary-value{font-size:15px}
@@ -308,8 +237,11 @@ input,select{font:inherit;border:1px solid #ddd;border-radius:8px;padding:9px;ba
   </div>
  </div>
  <div id="dayPay"></div>
- <div id="dayPresets"></div>
  <div id="dayShifts"></div>
+ <button class="add-shift-button" id="addShiftButton" onclick="toggleAddShift()">＋ シフトを追加</button>
+ <div id="addShiftArea" class="add-shift-area">
+  <div id="dayPresets"></div>
+ </div>
 </div>
 
 <nav class="bottom-nav">
@@ -325,8 +257,7 @@ const NO_PAID_IDS=["wp_wakashachiya","wp_torisan"];
 function isPaidEmployer(k){return !NO_PAID_IDS.includes(k)}
 function isPaidShift(s){
  if(!s)return false;
- return s.type==="paid"||s.type==="有給"||s.kind==="paid"||s.isPaid===true||
-        (s.hours!==undefined&&s.start==null&&s.end==null);
+ return s.type==="paid"||s.type==="有給"||s.kind==="paid"||s.isPaid===true||(s.hours!==undefined&&s.start==null&&s.end==null);
 }
 function isValidPaidShift(s){return !isPaidShift(s)||isPaidEmployer(s.wp)}
 
@@ -437,9 +368,15 @@ function addShift(date,wp,preset,type="work"){
   s.start=preset[0];s.end=preset[1];s.breakMin=0;
   if(hasShiftOverlap(s)){alert("この時間は別のシフトと重複しているため登録できません。");return false}
  }
- shifts.push(s);save();renderAll();closeDaySheet();return true;
+ shifts.push(s);save();renderAll();openDaySheet();return true;
 }
-function removeShift(id){shifts=shifts.filter(s=>String(s.id)!==String(id));save();renderAll()}
+function removeShift(id){shifts=shifts.filter(s=>String(s.id)!==String(id));save();renderAll();renderDayPanel()}
+function toggleAddShift(){
+ const area=document.getElementById("addShiftArea");
+ const button=document.getElementById("addShiftButton");
+ const open=area.classList.toggle("open");
+ button.textContent=open?"− シフト追加を閉じる":"＋ シフトを追加";
+}
 function openDaySheet(){
  document.getElementById("daySheet").classList.add("open");
  document.getElementById("sheetBackdrop").classList.add("open");
@@ -448,10 +385,7 @@ function closeDaySheet(){
  document.getElementById("daySheet").classList.remove("open");
  document.getElementById("sheetBackdrop").classList.remove("open");
 }
-function changeMonth(n){
- viewDate.setMonth(viewDate.getMonth()+n);
- renderCalendar();
-}
+function changeMonth(n){viewDate.setMonth(viewDate.getMonth()+n);renderCalendar()}
 function showPage(id){
  closeDaySheet();
  document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===id));
@@ -462,100 +396,57 @@ function showPage(id){
 }
 document.querySelectorAll(".bottom-nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 
-/* カレンダー：曜日ごとの列・週ごとの行を明示して配置 */
+/* カレンダー */
 function renderCalendar(){
- const y=viewDate.getFullYear();
- const m=viewDate.getMonth()+1;
+ const y=viewDate.getFullYear(),m=viewDate.getMonth()+1;
  document.getElementById("calendarTitle").textContent=y+"年"+m+"月";
-
- let html=["日","月","火","水","木","金","土"]
-  .map((x,i)=>`<div class="dayname" style="grid-column:${i+1};grid-row:1">${x}</div>`)
-  .join("");
-
- const first=new Date(y,m-1,1).getDay();
- const last=new Date(y,m,0).getDate();
- const today=localDateKey(new Date());
+ let html=["日","月","火","水","木","金","土"].map((x,i)=>`<div class="dayname" style="grid-column:${i+1};grid-row:1">${x}</div>`).join("");
+ const first=new Date(y,m-1,1).getDay(),last=new Date(y,m,0).getDate(),today=localDateKey(new Date());
 
  for(let slot=0;slot<42;slot++){
-  const day=slot-first+1;
-  const col=(slot%7)+1;
-  const row=Math.floor(slot/7)+2;
-
+  const day=slot-first+1,col=slot%7+1,row=Math.floor(slot/7)+2;
   if(day<1||day>last){
    html+=`<div class="day empty" aria-hidden="true" style="grid-column:${col};grid-row:${row}"></div>`;
    continue;
   }
-
   const key=dateKey(y,m,day);
   const list=shifts.filter(s=>s.date===key);
   const hasInstant=list.some(s=>!isPaidShift(s)&&emp(s.wp).instant);
-  const moneyMark=hasInstant?"💰":"";
-  const dots=list.map(s=>
-   `<div class="dot">${emp(s.wp).emoji}${isPaidShift(s)?"有給":s.start+"〜"+s.end}</div>`
-  ).join("");
-
+  const emojis=[...new Set(list.map(s=>emp(s.wp).emoji))].join("");
   html+=`
-   <button type="button"
-    class="day ${selectedDate===key?"selected":""} ${today===key?"today":""}"
-    style="grid-column:${col};grid-row:${row}"
-    onclick="selectDay('${key}')">
+   <button type="button" class="day ${selectedDate===key?"selected":""} ${today===key?"today":""}" style="grid-column:${col};grid-row:${row}" onclick="selectDay('${key}')">
     <div class="daytop">
-     <span class="day-money">${moneyMark}</span>
      <span class="daynum">${day}</span>
+     ${hasInstant?'<span class="day-money">💰</span>':""}
     </div>
-    ${dots}
+    <div class="dot">${emojis}</div>
    </button>`;
  }
-
  document.getElementById("calendar").innerHTML=html;
  renderDayPanel();
  renderMonthTotals();
 }
-
 function selectDay(key){
  selectedDate=key;
  renderCalendar();
+ document.getElementById("addShiftArea").classList.remove("open");
+ document.getElementById("addShiftButton").textContent="＋ シフトを追加";
  openDaySheet();
 }
 
+/* 日付パネル：日当と登録済み一覧を最初から表示 */
 function renderDayPanel(){
  document.getElementById("selectedDate").textContent=selectedDate.replaceAll("-","/");
  const list=shifts.filter(s=>s.date===selectedDate);
-
- /* 日当を先に表示 */
  const validList=list.filter(isValidPaidShift);
  const dailyTotal=validList.reduce((a,s)=>a+pay(s),0);
- const breakdown=validList.length
-  ?validList.map(s=>{
-    const label=isPaidShift(s)?"有給":s.start+"〜"+s.end;
-    return `<div class="shiftline"><span>${emp(s.wp).emoji} ${label}</span><b>${yen(pay(s))}</b></div>`;
-   }).join("")
-  :"<p class='empty-summary'>この日の登録シフトはありません。</p>";
+ const breakdown=validList.map(s=>pay(s));
+ const breakdownText=breakdown.length?"("+breakdown.map(yen).join(" / ")+")":"";
 
  document.getElementById("dayPay").innerHTML=`
   <div class="day-pay">
-   <div class="day-pay-label">この日の日当合計</div>
-   <div class="day-pay-total">${yen(dailyTotal)}</div>
-   <div class="day-pay-detail"><b>勤務先別の日当内訳</b>${breakdown}</div>
+   <div class="day-pay-total">${yen(dailyTotal)}<span class="day-pay-breakdown">${breakdownText}</span></div>
   </div>`;
-
- const presetHtml=employerGroups().map(g=>{
-  const w=g.w,k=g.key;
-  if(!w.presets?.length)return "";
-  return w.presets.map(p=>
-   `<button class="preset" onclick='addShift("${selectedDate}","${k}",${JSON.stringify(p)})'><span class="preset-emoji">${w.emoji}</span><span class="preset-time">${p[0]}〜${p[1]}</span></button>`
-  ).join("");
- }).join("");
-
- document.getElementById("dayPresets").innerHTML=`
-  <div class="sheet-caption">シフトを選択して登録</div>
-  <div class="preset-grid">${presetHtml}</div>
-  <div class="paid-area"><div class="paid-title">有給登録</div><div class="paid-grid">
-   ${employerGroups().filter(g=>g.ids.some(isPaidEmployer)).map(g=>{
-    const paidWp=g.ids.find(isPaidEmployer);
-    return `<button class="preset paidbtn" onclick="addShift('${selectedDate}','${paidWp}',null,'paid')"><span class="preset-emoji">${emp(paidWp).emoji}</span><span>有給</span></button>`;
-   }).join("")}
-  </div></div>`;
 
  document.getElementById("dayShifts").innerHTML=list.length
   ?`<div class="shift-section-title">登録済みシフト</div>`+
@@ -569,9 +460,29 @@ function renderDayPanel(){
      <button class="del" onclick="removeShift('${s.id}')">削除</button>
     </div>
    `).join("")
-  :"<p class='note' style='margin-top:14px'>この日のシフトはまだ登録されていないよ。</p>";
-}
+  :"<p class='empty-summary'>この日の登録シフトはありません。</p>";
 
+ const presetHtml=employerGroups().map(g=>{
+  const w=g.w,k=g.key;
+  if(!w.presets?.length)return "";
+  return w.presets.map(p=>
+   `<button class="preset" onclick='addShift("${selectedDate}","${k}",${JSON.stringify(p)})'><span class="preset-emoji">${w.emoji}</span><span class="preset-time">${p[0]}〜${p[1]}</span></button>`
+  ).join("");
+ }).join("");
+
+ document.getElementById("dayPresets").innerHTML=`
+  <div class="add-caption">勤務時間を選択して登録</div>
+  <div class="preset-grid">${presetHtml}</div>
+  <div class="paid-area">
+   <div class="paid-title">有給登録</div>
+   <div class="paid-grid">
+    ${employerGroups().filter(g=>g.ids.some(isPaidEmployer)).map(g=>{
+     const paidWp=g.ids.find(isPaidEmployer);
+     return `<button class="preset paidbtn" onclick="addShift('${selectedDate}','${paidWp}',null,'paid')"><span class="preset-emoji">${emp(paidWp).emoji}</span><span>有給</span></button>`;
+    }).join("")}
+   </div>
+  </div>`;
+}
 function shiftsInMonth(key){return shifts.filter(s=>s.date&&s.date.startsWith(key))}
 function monthNumbers(list){
  const validList=list.filter(isValidPaidShift);
@@ -590,7 +501,7 @@ function renderMonthTotals(){
  document.getElementById("monthNet").textContent=yen(totals.net);
 }
 
-/* シフト登録画面 */
+/* 一括登録 */
 function renderRegister(){
  document.getElementById("bulkYear").innerHTML=Array.from({length:5},(_,i)=>new Date().getFullYear()-1+i).map(y=>`<option>${y}</option>`).join("");
  document.getElementById("bulkYear").value=viewDate.getFullYear();
@@ -608,10 +519,8 @@ function renderBulkPresets(){
  document.getElementById("bulkPreset").innerHTML=(w.presets||[]).map((p,i)=>`<option value="${i}">${p[0]}〜${p[1]}</option>`).join("");
 }
 document.getElementById("bulkEmployer").onchange=renderBulkPresets;
-
 function bulkAdd(){
- const y=Number(document.getElementById("bulkYear").value);
- const k=document.getElementById("bulkEmployer").value;
+ const y=Number(document.getElementById("bulkYear").value),k=document.getElementById("bulkEmployer").value;
  const w=emp(k),idx=Number(document.getElementById("bulkPreset").value),p=w.presets[idx];
  if(!bulkMonthSet.size||!bulkDaySet.size||!p){alert("月・曜日・勤務時間を選択してね");return}
  let count=0,skipped=0;
@@ -627,8 +536,7 @@ function bulkAdd(){
  alert(count+"件登録したよ。"+(skipped?"\n"+skipped+"件は既存シフトと時間が重複するためスキップしたよ。":""));
 }
 function bulkDelete(){
- const month=document.getElementById("deleteMonth").value;
- const k=document.getElementById("deleteEmployer").value;
+ const month=document.getElementById("deleteMonth").value,k=document.getElementById("deleteEmployer").value;
  if(!month){alert("対象月を選択してね");return}
  const targetIds=k==="all"?null:employerGroup(k).ids;
  shifts=shifts.filter(s=>{
@@ -648,7 +556,6 @@ function renderSalary(){
  document.getElementById("salaryGross").textContent=yen(totals.gross);
  document.getElementById("salaryDeposit").textContent=yen(totals.deposit);
  document.getElementById("salaryNet").textContent=yen(totals.net);
-
  document.getElementById("salaryDetails").innerHTML=employerGroups().map(g=>{
   const arr=groupShifts(g,list).filter(isValidPaidShift);
   if(!arr.length)return "";
@@ -657,9 +564,7 @@ function renderSalary(){
   const totalPay=arr.reduce((a,s)=>a+pay(s),0);
   return `<div class="shiftline"><span>${g.w.emoji}</span><span>${arr.length}回　${totalHours.toFixed(1)}h</span><b>${yen(totalPay)}</b></div>`;
  }).join("")||"<p class='empty-summary'>この月の勤務データはありません。</p>";
-
  renderSalaryEmployerMonthly(list);
-
  const eligibleGroups=employerGroups().filter(g=>g.ids.some(isPaidEmployer));
  document.getElementById("paidSummary").innerHTML=eligibleGroups.map(g=>{
   const eligibleIds=g.ids.filter(isPaidEmployer);
@@ -667,10 +572,8 @@ function renderSalary(){
   const granted=paidEntitlement(g.w);
   return `<div class="shiftline"><span>${g.w.emoji}　付与 ${granted}日</span><b>使用 ${used}日 / 残 ${Math.max(0,granted-used)}日</b></div>`;
  }).join("")||"<p class='note'>有給対象の勤務先なし</p>";
-
  renderYearlySalary();
 }
-
 function renderSalaryEmployerMonthly(list){
  document.getElementById("salaryEmployerMonthly").innerHTML=employerGroups().map(g=>{
   const arr=groupShifts(g,list).filter(isValidPaidShift);
@@ -681,12 +584,10 @@ function renderSalaryEmployerMonthly(list){
   return `<div class="shiftline"><span>${g.w.emoji}</span><span>${arr.length}回　${totalHours.toFixed(1)}h</span><b>${yen(totalPay)}</b></div>`;
  }).join("")||"<p class='empty-summary'>この月の勤務データはありません。</p>";
 }
-
 function renderYearlySalary(){
  const year=Number(document.getElementById("salaryYear").value);
  if(!year)return;
  let rows="",totalHours=0,totalDays=0,totalPaid=0,totalPaidPay=0,totalGross=0;
-
  for(let m=1;m<=12;m++){
   const list=shiftsInMonth(dateKey(year,m,1).slice(0,7));
   const work=list.filter(s=>!isPaidShift(s));
@@ -697,11 +598,9 @@ function renderYearlySalary(){
   const paidCount=paid.length;
   const paidPay=paid.reduce((a,s)=>a+pay(s),0);
   const gross=validList.reduce((a,s)=>a+pay(s),0);
-
   totalHours+=h;totalDays+=days;totalPaid+=paidCount;totalPaidPay+=paidPay;totalGross+=gross;
   rows+=`<tr><td>${m}月</td><td>${h.toFixed(1)}h</td><td>${days}日</td><td>${paidCount}日</td><td>${yen(paidPay)}</td><td>${yen(gross)}</td></tr>`;
  }
-
  document.getElementById("yearHours").textContent=totalHours.toFixed(1)+"時間";
  document.getElementById("yearGross").textContent=yen(totalGross);
  document.getElementById("yearlySalaryBody").innerHTML=rows;
@@ -712,21 +611,13 @@ document.getElementById("salaryYear").onchange=renderYearlySalary;
 
 function paidEntitlement(w){
  if(!w.hire||!w.days)return 0;
- const hire=new Date(w.hire+"T00:00:00");
- const now=new Date();
+ const hire=new Date(w.hire+"T00:00:00"),now=new Date();
  let months=0;
- const schedule={
-  1:[1,2,2,2,3,3],
-  2:[3,4,4,5,5,6],
-  3:[5,6,6,8,9,10],
-  4:[7,8,9,10,12,13],
-  5:[10,11,12,14,16,18]
- };
+ const schedule={1:[1,2,2,2,3,3],2:[3,4,4,5,5,6],3:[5,6,6,8,9,10],4:[7,8,9,10,12,13],5:[10,11,12,14,16,18]};
  const days=Math.min(5,Math.max(1,Number(w.days)));
  const vals=schedule[days]||[10,11,12,14,16,18];
  for(let i=0;i<6;i++){
-  const d=new Date(hire);
-  d.setMonth(d.getMonth()+6+i*12);
+  const d=new Date(hire);d.setMonth(d.getMonth()+6+i*12);
   if(d<=now)months=i+1;
  }
  return months===0?0:vals[Math.min(months-1,5)];
@@ -757,25 +648,18 @@ function renderSettings(){
  }).join("");
 }
 function toggleEdit(k){document.getElementById("edit_"+k).classList.toggle("hidden")}
-function updateGroupEmployers(k,callback){
- const g=employerGroup(k);
- g.ids.forEach(id=>callback(employers[id]));
-}
+function updateGroupEmployers(k,callback){const g=employerGroup(k);g.ids.forEach(id=>callback(employers[id]))}
 function removePreset(k,i){
  updateGroupEmployers(k,w=>w.presets.splice(i,1));
- save();renderSettings();
- document.getElementById("edit_"+k).classList.remove("hidden");
+ save();renderSettings();document.getElementById("edit_"+k).classList.remove("hidden");
 }
 function addPreset(k){
  const t=prompt("勤務時間を入力（例 16:00〜21:45）");
  if(!t)return;
  const p=t.split(/[〜~\-]/).map(x=>x.trim());
- if(p.length!==2||!p.every(x=>/^\d{1,2}:\d{2}$/.test(x))){
-  alert("16:00〜21:45 の形式で入力してね");return;
- }
+ if(p.length!==2||!p.every(x=>/^\d{1,2}:\d{2}$/.test(x))){alert("16:00〜21:45 の形式で入力してね");return}
  updateGroupEmployers(k,w=>w.presets.push([...p]));
- save();renderSettings();
- document.getElementById("edit_"+k).classList.remove("hidden");
+ save();renderSettings();document.getElementById("edit_"+k).classList.remove("hidden");
 }
 function saveEmployer(k){
  const g=employerGroup(k);
@@ -794,11 +678,9 @@ function saveEmployer(k){
 }
 function toggleNewEmployer(){document.getElementById("newEmployer").classList.toggle("hidden")}
 function createEmployer(){
- const id="wp_custom_"+Date.now();
- const emoji=document.getElementById("newEmoji").value||"⚪";
+ const id="wp_custom_"+Date.now(),emoji=document.getElementById("newEmoji").value||"⚪";
  employers[id]={
-  emoji,
-  rate:Number(document.getElementById("newRate").value),
+  emoji,rate:Number(document.getElementById("newRate").value),
   transport:Number(document.getElementById("newTransport").value),
   closing:Number(document.getElementById("newClosing").value),
   payday:Number(document.getElementById("newPayday").value),
@@ -808,43 +690,29 @@ function createEmployer(){
   paidHours:Number(document.getElementById("newPaidHours").value||0),
   presets:[]
  };
- save();
- document.getElementById("newEmployer").classList.add("hidden");
- renderAll();
+ save();document.getElementById("newEmployer").classList.add("hidden");renderAll();
 }
 function exportData(){
  const blob=new Blob([JSON.stringify({employers,shifts},null,2)],{type:"application/json"});
- const a=document.createElement("a");
- a.href=URL.createObjectURL(blob);
- a.download="my-shift-backup.json";
- a.click();
- URL.revokeObjectURL(a.href);
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="my-shift-backup.json";a.click();URL.revokeObjectURL(a.href);
 }
 function importData(e){
- const f=e.target.files[0];
- if(!f)return;
+ const f=e.target.files[0];if(!f)return;
  const r=new FileReader();
  r.onload=()=>{
   try{
-   const x=JSON.parse(r.result);
-   if(!x.employers||!x.shifts)throw 0;
-   employers={...employers,...x.employers};
-   shifts=x.shifts;
+   const x=JSON.parse(r.result);if(!x.employers||!x.shifts)throw 0;
+   employers={...employers,...x.employers};shifts=x.shifts;
    save();renderAll();alert("読み込み完了");
   }catch(err){alert("読み込みできませんでした")}
  };
  r.readAsText(f);
 }
 
-/* 全画面を更新 */
+/* 全画面更新 */
 function renderAll(){
- renderCalendar();
- renderMonthTotals();
- renderRegister();
- renderSalary();
- renderSettings();
+ renderCalendar();renderMonthTotals();renderRegister();renderSalary();renderSettings();
 }
-
 document.getElementById("salaryMonth").value=dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7);
 document.getElementById("salaryYear").innerHTML=Array.from({length:7},(_,i)=>new Date().getFullYear()-3+i).map(y=>`<option value="${y}">${y}年</option>`).join("");
 document.getElementById("salaryYear").value=viewDate.getFullYear();
