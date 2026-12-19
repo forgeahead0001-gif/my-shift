@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -484,13 +485,20 @@ function renderDayPanel(){
   </div>`;
 }
 function shiftsInMonth(key){return shifts.filter(s=>s.date&&s.date.startsWith(key))}
+
+/* 月別集計：SBSのみ84.2%、その他の勤務先は100% */
 function monthNumbers(list){
  const validList=list.filter(isValidPaidShift);
  const workList=list.filter(s=>!isPaidShift(s));
  const gross=validList.reduce((a,s)=>a+pay(s),0);
  const deposit=validList.reduce((a,s)=>a+(!emp(s.wp).instant?pay(s):0),0);
+ const net=validList.reduce((a,s)=>{
+  if(emp(s.wp).instant)return a;
+  const rate=s.wp==="wp_sbs"?0.842:1;
+  return a+pay(s)*rate;
+ },0);
  const h=workList.reduce((a,s)=>a+hours(s),0);
- return {h,gross,deposit,net:deposit*.842};
+ return {h,gross,deposit,net};
 }
 function renderMonthTotals(){
  const key=dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7);
