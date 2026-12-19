@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -168,7 +167,12 @@ input,select{font:inherit;border:1px solid #ddd;border-radius:8px;padding:9px;ba
 <section id="summary" class="page">
  <div class="panel">
   <h3>給与計算</h3>
-  <div class="field"><label>対象月</label><input type="month" id="salaryMonth"></div>
+  <div class="monthbar">
+   <button onclick="changeSalaryMonth(-1)">‹</button>
+   <strong id="salaryMonthTitle"></strong>
+   <button onclick="changeSalaryMonth(1)">›</button>
+  </div>
+  <input type="hidden" id="salaryMonth">
   <div class="summary-grid">
    <div class="summary-item"><div class="summary-label">総労働時間</div><div class="summary-value" id="salaryHours">0時間</div></div>
    <div class="summary-item"><div class="summary-label">総支給（単発込み）</div><div class="summary-value" id="salaryGross">¥0</div></div>
@@ -387,6 +391,17 @@ function closeDaySheet(){
  document.getElementById("sheetBackdrop").classList.remove("open");
 }
 function changeMonth(n){viewDate.setMonth(viewDate.getMonth()+n);renderCalendar()}
+
+/* 給与計算の対象月を矢印で切り替え */
+function changeSalaryMonth(n){
+ const input=document.getElementById("salaryMonth");
+ const current=input.value||dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7);
+ const [y,m]=current.split("-").map(Number);
+ const d=new Date(y,m-1+n,1);
+ input.value=dateKey(d.getFullYear(),d.getMonth()+1,1).slice(0,7);
+ renderSalary();
+}
+
 function showPage(id){
  closeDaySheet();
  document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===id));
@@ -485,20 +500,13 @@ function renderDayPanel(){
   </div>`;
 }
 function shiftsInMonth(key){return shifts.filter(s=>s.date&&s.date.startsWith(key))}
-
-/* 月別集計：SBSのみ84.2%、その他の勤務先は100% */
 function monthNumbers(list){
  const validList=list.filter(isValidPaidShift);
  const workList=list.filter(s=>!isPaidShift(s));
  const gross=validList.reduce((a,s)=>a+pay(s),0);
  const deposit=validList.reduce((a,s)=>a+(!emp(s.wp).instant?pay(s):0),0);
- const net=validList.reduce((a,s)=>{
-  if(emp(s.wp).instant)return a;
-  const rate=s.wp==="wp_sbs"?0.842:1;
-  return a+pay(s)*rate;
- },0);
  const h=workList.reduce((a,s)=>a+hours(s),0);
- return {h,gross,deposit,net};
+ return {h,gross,deposit,net:deposit*.842};
 }
 function renderMonthTotals(){
  const key=dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7);
@@ -559,6 +567,9 @@ function bulkDelete(){
 function renderSalary(){
  const month=document.getElementById("salaryMonth").value||dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7);
  document.getElementById("salaryMonth").value=month;
+ const [salaryYearNum,salaryMonthNum]=month.split("-").map(Number);
+ document.getElementById("salaryMonthTitle").textContent=salaryYearNum+"年"+salaryMonthNum+"月";
+
  const list=shiftsInMonth(month),totals=monthNumbers(list);
  document.getElementById("salaryHours").textContent=totals.h.toFixed(1)+"時間";
  document.getElementById("salaryGross").textContent=yen(totals.gross);
@@ -614,7 +625,6 @@ function renderYearlySalary(){
  document.getElementById("yearlySalaryBody").innerHTML=rows;
  document.getElementById("yearlySalaryFoot").innerHTML=`<tr><td>合計</td><td>${totalHours.toFixed(1)}h</td><td>${totalDays}日</td><td>${totalPaid}日</td><td>${yen(totalPaidPay)}</td><td>${yen(totalGross)}</td></tr>`;
 }
-document.getElementById("salaryMonth").onchange=renderSalary;
 document.getElementById("salaryYear").onchange=renderYearlySalary;
 
 function paidEntitlement(w){
