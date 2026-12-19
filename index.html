@@ -218,6 +218,17 @@ input,select{font:inherit;border:1px solid #ddd;border-radius:8px;padding:9px;ba
 <script>
 const KEY="myShiftData_v1";
 
+/* 有給対象外の単発勤務先 */
+const NO_PAID_IDS=["wp_wakashachiya","wp_torisan"];
+
+function isPaidEmployer(k){
+ return !NO_PAID_IDS.includes(k);
+}
+
+function isValidPaidShift(s){
+ return s.type!=="paid"||isPaidEmployer(s.wp);
+}
+
 const defaults={
  wp_sbs:{emoji:"🟣",rate:1450,transport:200,payday:25,closing:31,instant:false,paidHours:5.75,hire:"2026-12-03",days:4,presets:[["16:00","21:00"],["16:00","21:45"]]},
  wp_asmo:{emoji:"🩷",rate:1280,transport:0,payday:31,closing:31,instant:false,paidHours:3,hire:"2025-11-25",days:3,presets:[["06:00","10:00"],["15:30","18:30"]]},
@@ -316,8 +327,14 @@ function groupShifts(group,list=shifts){
  return list.filter(s=>group.ids.includes(s.wp));
 }
 
+/* 有給時間は給与計算専用。労働時間には含めない */
+function paidHours(s){
+ return Number(s.hours||emp(s.wp).paidHours||0);
+}
+
+/* 実際に勤務した時間のみを労働時間として計算 */
 function hours(s){
- if(s.type==="paid")return Number(s.hours||emp(s.wp).paidHours||0);
+ if(s.type==="paid")return 0;
  let a=parseTime(s.start);
  let b=parseTime(s.end);
  if(b<=a)b+=1440;
@@ -326,7 +343,13 @@ function hours(s){
 
 function pay(s){
  let w=emp(s.wp);
- if(s.type==="paid")return hours(s)*Number(w.rate||0);
+
+ /* 有給対象外の勤務先にある過去の有給データは計算しない */
+ if(s.type==="paid"&&!isPaidEmployer(s.wp))return 0;
+
+ /* 有給は設定された時間分の給与を支給する */
+ if(s.type==="paid")return paidHours(s)*Number(w.rate||0);
+
  let start=parseTime(s.start);
  let end=parseTime(s.end);
  if(end<=start)end+=1440;
@@ -376,6 +399,13 @@ function addShiftSilent(date,wp,p){
 
 function addShift(date,wp,preset,type="work"){
  if(!date||!wp)return false;
+
+ /* 単発勤務先は有給登録不可 */
+ if(type==="paid"&&!isPaidEmployer(wp)){
+  alert("この勤務先は有給対象外だよ");
+  return false;
+ }
+
  let s={id:Date.now()+"_"+Math.random().toString(16).slice(2),date,wp,type};
  if(type==="paid"){
   s.hours=Number(emp(wp).paidHours||0);
@@ -473,11 +503,13 @@ function renderDayPanel(){
  `<div class="preset-row">
   <span class="preset-emoji">🌷</span>
   <div class="preset-buttons">
-   ${employerGroups().map(g=>`
-    <button class="preset paidbtn" onclick="addShift('${selectedDate}','${g.key}',null,'paid')">
-     ${g.w.emoji} 有給
-    </button>
-   `).join("")}
+   ${employerGroups().filter(g=>g.ids.some(isPaidEmployer)).map(g=>{
+    let paidWp=g.ids.find(isPaidEmployer);
+    return `
+     <button class="preset paidbtn" onclick="addShift('${selectedDate}','${paidWp}',null,'paid')">
+      ${emp(paidWp).emoji} 有給
+     </button>`;
+   }).join("")}
   </div>
  </div>`;
 
@@ -487,7 +519,7 @@ function renderDayPanel(){
     <div class="shiftline">
      <div class="shiftleft">
       <span class="emoji">${emp(s.wp).emoji}</span>
-      <span class="shiftinfo">${s.type==="paid"?"有給":s.start+"〜"+s.end}　${hours(s).toFixed(2)}h</span>
+      <span class="shiftinfo">${s.type==="paid"?"有給":s.start+"〜"+s.end}${s.type==="paid"?"":"　"+hours(s).toFixed(2)+"h"}</span>
      </div>
      <button class="del" onclick="removeShift('${s.id}')">削除</button>
     </div>
@@ -502,9 +534,10 @@ function shiftsInMonth(key){
 function renderMonthTotals(){
  let key=dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7);
  let list=shiftsInMonth(key);
+ let validList=list.filter(isValidPaidShift);
  let h=list.reduce((a,s)=>a+hours(s),0);
- let gross=list.reduce((a,s)=>a+pay(s),0);
- let deposit=list.reduce((a,s)=>a+(!emp(s.wp).instant?pay(s):0),0);
+ let gross=validList.reduce((a,s)=>a+pay(s),0);
+ let deposit=validList.reduce((a,s)=>a+(!emp(s.wp).instant?pay(s):0),0);
 
  document.getElementById("monthHours").textContent=h.toFixed(1)+"時間";
  document.getElementById("monthGross").textContent=yen(gross);
@@ -513,7 +546,7 @@ function renderMonthTotals(){
 
  document.getElementById("employerMonthly").innerHTML=
   employerGroups().map(g=>{
-   let arr=groupShifts(g,list);
+   let arr=groupShifts(g,list).filter(isValidPaidShift);
    if(!arr.length)return "";
    return `
     <div class="shiftline">
@@ -616,9 +649,11 @@ function renderSalary(){
  document.getElementById("salaryMonth").value=month;
 
  let list=shiftsInMonth(month);
- let gross=list.reduce((a,s)=>a+pay(s),0);
- let deposit=list.reduce((a,s)=>a+(!emp(s.wp).instant?pay(s):0),0);
+ let validList=list.filter(isValidPaidShift);
+ let gross=validList.reduce((a,s)=>a+pay(s),0);
+ let deposit=validList.reduce((a,s)=>a+(!emp(s.wp).instant?pay(s):0),0);
 
+ /* 有給を除いた通常勤務の時間だけ集計 */
  document.getElementById("salaryHours").textContent=list.reduce((a,s)=>a+hours(s),0).toFixed(1)+"時間";
  document.getElementById("salaryGross").textContent=yen(gross);
  document.getElementById("salaryDeposit").textContent=yen(deposit);
@@ -626,16 +661,18 @@ function renderSalary(){
 
  document.getElementById("salaryDetails").innerHTML=
   employerGroups().map(g=>{
-   let a=groupShifts(g,list);
+   let a=groupShifts(g,validList);
    return a.length?`<div class="shiftline"><span>${g.w.emoji}　${a.length}回</span><b>${yen(a.reduce((v,s)=>v+pay(s),0))}</b></div>`:"";
   }).join("");
 
+ const eligibleGroups=employerGroups().filter(g=>g.ids.some(isPaidEmployer));
  document.getElementById("paidSummary").innerHTML=
-  employerGroups().map(g=>{
-   let used=shifts.filter(s=>g.ids.includes(s.wp)&&s.type==="paid").length;
+  eligibleGroups.map(g=>{
+   const eligibleIds=g.ids.filter(isPaidEmployer);
+   let used=shifts.filter(s=>eligibleIds.includes(s.wp)&&s.type==="paid").length;
    let granted=paidEntitlement(g.w);
    return `<div class="shiftline"><span>${g.w.emoji}　付与 ${granted}日</span><b>使用 ${used}日 / 残 ${Math.max(0,granted-used)}日</b></div>`;
-  }).join("");
+  }).join("")||"<p class='note'>有給対象の勤務先なし</p>";
 
  renderYearlySalary();
 }
@@ -652,13 +689,17 @@ function renderYearlySalary(){
   let key=dateKey(year,m,1).slice(0,7);
   let list=shiftsInMonth(key);
   let work=list.filter(s=>s.type!=="paid");
-  let paid=list.filter(s=>s.type==="paid");
+  let paid=list.filter(s=>s.type==="paid"&&isPaidEmployer(s.wp));
+  let validList=list.filter(isValidPaidShift);
 
+  /* 年間労働時間は通常勤務だけ */
   let h=work.reduce((a,s)=>a+hours(s),0);
   let days=new Set(work.map(s=>s.date)).size;
   let paidCount=paid.length;
   let paidPay=paid.reduce((a,s)=>a+pay(s),0);
-  let gross=list.reduce((a,s)=>a+pay(s),0);
+
+  /* 年間給与は通常勤務＋対象勤務先の有給給与 */
+  let gross=validList.reduce((a,s)=>a+pay(s),0);
 
   totalHours+=h;
   totalDays+=days;
