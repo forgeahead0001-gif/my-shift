@@ -15,8 +15,6 @@ h3{font-size:14px;margin:0 0 12px;color:#405c49}
 .monthbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .monthbar button{border:0;background:#eaf3ed;color:#5c8769;border-radius:9px;padding:8px 14px;font-size:18px;font-weight:bold}
 .monthbar strong{font-size:18px;color:#405c49}
-
-/* コンパクトカレンダー */
 .calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(7,auto);gap:3px;width:100%;min-width:0}
 .calendar>*{min-width:0;max-width:100%}
 .dayname{width:100%;text-align:center;color:#8b9d90;font-size:10px;padding:3px 0;grid-row:1}
@@ -28,8 +26,6 @@ h3{font-size:14px;margin:0 0 12px;color:#405c49}
 .daynum{font-size:11px;font-weight:bold;line-height:15px}
 .day-money{font-size:10px;line-height:15px}
 .dot{width:100%;font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:clip}
-
-/* 日当・勤務先別内訳 */
 .daily-summary{display:flex;align-items:center;gap:10px;min-width:0}
 .daily-total{flex:0 0 auto;min-width:82px}
 .daily-total-label{font-size:10px;color:#849589;margin-bottom:3px}
@@ -39,13 +35,10 @@ h3{font-size:14px;margin:0 0 12px;color:#405c49}
 .daily-breakdown-info{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#607568}
 .daily-breakdown-pay{flex-shrink:0;font-weight:bold;color:#4d6854;white-space:nowrap}
 .daily-empty{font-size:11px;color:#91a095}
-
-/* 集計 */
 .summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
 .summary-item{display:flex;flex-direction:column;justify-content:space-between;min-width:0;min-height:76px;padding:11px 9px;background:#f7faf8;border:1px solid #e7efe9;border-radius:11px;overflow:hidden}
 .summary-label{font-size:11px;line-height:1.5;color:#849589;overflow-wrap:anywhere}
 .summary-value{display:block;width:100%;margin-top:6px;font-size:17px;line-height:1.4;font-weight:bold;white-space:normal;overflow-wrap:anywhere;word-break:break-word;font-variant-numeric:tabular-nums;color:#405b49}
-
 input,select{font:inherit;border:1px solid #dce8df;border-radius:9px;padding:9px;background:white;max-width:100%;color:#35443b}
 input:focus,select:focus{outline:none;border-color:#91bda0;box-shadow:0 0 0 2px rgba(145,189,160,.15)}
 .field{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
@@ -70,15 +63,11 @@ input:focus,select:focus{outline:none;border-color:#91bda0;box-shadow:0 0 0 2px 
 .yearly-table th{background:#f1f7f3;color:#718477;font-weight:600}
 .yearly-table th:first-child,.yearly-table td:first-child{text-align:center}
 .yearly-table tfoot td{font-weight:bold;background:#f5f9f6}
-
-/* 下部タブ */
 .bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;background:rgba(255,255,255,.97);border-top:1px solid #e4ede6;padding:7px 3px calc(7px + env(safe-area-inset-bottom))}
 .bottom-nav button{flex:1;border:0;background:none;color:#9aa99e;font-size:10px;padding:5px 1px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .bottom-nav button .nav-icon{font-size:21px;line-height:1.2}
 .bottom-nav button.active{color:#659575;font-weight:bold}
 .bottom-nav button.active .nav-icon{transform:translateY(-1px)}
-
-/* 下から出るパネル */
 .sheet-backdrop{position:fixed;inset:0;background:rgba(43,68,50,.25);z-index:29;opacity:0;visibility:hidden;transition:opacity .28s ease,visibility .28s}
 .sheet-backdrop.open{opacity:1;visibility:visible}
 .day-sheet{position:fixed;z-index:30;left:0;right:0;bottom:calc(65px + env(safe-area-inset-bottom));max-width:700px;margin:auto;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -5px 25px rgba(55,90,65,.12);max-height:76vh;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 22px;transform:translateY(calc(100% + 30px));visibility:hidden;transition:transform .34s cubic-bezier(.22,.8,.25,1),visibility .34s}
@@ -88,8 +77,6 @@ input:focus,select:focus{outline:none;border-color:#91bda0;box-shadow:0 0 0 2px 
 .sheet-heading{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
 .sheet-date{font-size:16px;font-weight:bold;color:#405b49}
 .sheet-close{border:0;background:#edf4ef;color:#66816e;border-radius:50%;width:30px;height:30px;font-size:18px;line-height:1}
-
-/* シフト追加 */
 .add-shift-button{width:100%;border:1px solid #dce9df;background:#f5faf6;color:#62816a;border-radius:11px;padding:12px;margin-top:4px;margin-bottom:12px;font-weight:bold}
 .add-shift-area{overflow:hidden;max-height:0;opacity:0;transition:max-height .3s ease,opacity .25s ease}
 .add-shift-area.open{max-height:1000px;opacity:1}
@@ -104,21 +91,12 @@ input:focus,select:focus{outline:none;border-color:#91bda0;box-shadow:0 0 0 2px 
 .paid-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .paidbtn{border-color:#e4dcbf;background:#fffaf0}
 .empty-summary{font-size:11px;color:#91a095;padding:4px 0 10px;margin:0}
-
 @media(max-width:380px){
- main{padding:9px}
- .panel{padding:10px}
- .calendar{gap:2px}
- .day{min-height:45px;padding:2px 1px}
- .dayname{font-size:9px}
- .daynum{font-size:10px}
- .dot{font-size:11px}
- .summary-grid{gap:7px}
- .summary-item{min-height:72px;padding:10px 8px}
- .summary-value{font-size:15px}
- .yearly-table{font-size:10px}
- .yearly-table th,.yearly-table td{padding:8px 5px}
- .preset{padding:11px 3px;font-size:11px}
+ main{padding:9px}.panel{padding:10px}.calendar{gap:2px}.day{min-height:45px;padding:2px 1px}
+ .dayname{font-size:9px}.daynum{font-size:10px}.dot{font-size:11px}
+ .summary-grid{gap:7px}.summary-item{min-height:72px;padding:10px 8px}
+ .summary-value{font-size:15px}.yearly-table{font-size:10px}
+ .yearly-table th,.yearly-table td{padding:8px 5px}.preset{padding:11px 3px;font-size:11px}
 }
 </style>
 </head>
@@ -134,11 +112,7 @@ input:focus,select:focus{outline:none;border-color:#91bda0;box-shadow:0 0 0 2px 
   </div>
   <div class="calendar" id="calendar"></div>
  </div>
-
- <div class="panel">
-  <div id="dailySummary"></div>
- </div>
-
+ <div class="panel"><div id="dailySummary"></div></div>
  <div class="panel">
   <div class="summary-grid">
    <div class="summary-item"><div class="summary-label">総労働時間</div><div class="summary-value" id="monthHours">0時間</div></div>
@@ -158,11 +132,15 @@ input:focus,select:focus{outline:none;border-color:#91bda0;box-shadow:0 0 0 2px 
   <div class="field"><label>勤務先</label><select id="bulkEmployer"></select></div>
   <div class="field"><label>勤務時間</label><select id="bulkPreset"></select></div>
   <div class="actions"><button class="primary" onclick="bulkAdd()">一括登録</button></div>
+
   <hr style="border:0;border-top:1px solid #edf2ee;margin:15px 0">
   <h3>一括削除</h3>
-  <div class="field"><label>対象月</label><input type="month" id="deleteMonth"></div>
-  <div class="field"><label>勤務先</label><select id="deleteEmployer"><option value="all">すべて</option></select></div>
-  <button class="secondary" onclick="bulkDelete()">該当シフトを一括削除</button>
+  <div class="field"><label>年</label><select id="deleteYear"></select></div>
+  <div><label>月（複数選択可）</label><div class="month-buttons" id="deleteMonths"></div></div>
+  <div><label>曜日（複数選択可）</label><div class="weekday-buttons" id="deleteDays"></div></div>
+  <div class="field"><label>勤務先</label><select id="deleteEmployer"></select></div>
+  <div class="field"><label>勤務時間</label><select id="deletePreset"></select></div>
+  <div class="actions"><button class="secondary" onclick="bulkDelete()">該当シフトを一括削除</button></div>
  </div>
 </section>
 
@@ -245,9 +223,7 @@ input:focus,select:focus{outline:none;border-color:#91bda0;box-shadow:0 0 0 2px 
  </div>
  <div id="dayStatus"></div>
  <button class="add-shift-button" id="addShiftButton" onclick="toggleAddShift()">− シフト追加を閉じる</button>
- <div id="addShiftArea" class="add-shift-area open">
-  <div id="dayPresets"></div>
- </div>
+ <div id="addShiftArea" class="add-shift-area open"><div id="dayPresets"></div></div>
 </div>
 
 <nav class="bottom-nav">
@@ -291,6 +267,8 @@ let viewDate=new Date();viewDate.setDate(1);
 let selectedDate=localDateKey(new Date());
 let bulkMonthSet=new Set([new Date().getMonth()+1]);
 let bulkDaySet=new Set([1,2,3,4,5,6,0]);
+let deleteMonthSet=new Set([new Date().getMonth()+1]);
+let deleteDaySet=new Set([0,1,2,3,4,5,6]);
 
 function localDateKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function save(){data.employers=employers;data.shifts=shifts;localStorage.setItem(KEY,JSON.stringify(data))}
@@ -392,8 +370,6 @@ function closeDaySheet(){
  document.getElementById("sheetBackdrop").classList.remove("open");
 }
 function changeMonth(n){viewDate.setMonth(viewDate.getMonth()+n);renderCalendar()}
-
-/* 給与計算の対象月を矢印で切り替え */
 function changeSalaryMonth(n){
  const input=document.getElementById("salaryMonth");
  const current=input.value||dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7);
@@ -402,7 +378,6 @@ function changeSalaryMonth(n){
  input.value=dateKey(d.getFullYear(),d.getMonth()+1,1).slice(0,7);
  renderSalary();
 }
-
 function showPage(id){
  closeDaySheet();
  document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===id));
@@ -413,137 +388,113 @@ function showPage(id){
 }
 document.querySelectorAll(".bottom-nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 
-/* カレンダー */
 function renderCalendar(){
  const y=viewDate.getFullYear(),m=viewDate.getMonth()+1;
  document.getElementById("calendarTitle").textContent=y+"年"+m+"月";
  let html=["日","月","火","水","木","金","土"].map((x,i)=>`<div class="dayname" style="grid-column:${i+1};grid-row:1">${x}</div>`).join("");
  const first=new Date(y,m-1,1).getDay(),last=new Date(y,m,0).getDate(),today=localDateKey(new Date());
-
  for(let slot=0;slot<42;slot++){
   const day=slot-first+1,col=slot%7+1,row=Math.floor(slot/7)+2;
-  if(day<1||day>last){
-   html+=`<div class="day empty" aria-hidden="true" style="grid-column:${col};grid-row:${row}"></div>`;
-   continue;
-  }
-  const key=dateKey(y,m,day);
-  const list=shifts.filter(s=>s.date===key);
+  if(day<1||day>last){html+=`<div class="day empty" aria-hidden="true" style="grid-column:${col};grid-row:${row}"></div>`;continue}
+  const key=dateKey(y,m,day),list=shifts.filter(s=>s.date===key);
   const hasInstant=list.some(s=>!isPaidShift(s)&&emp(s.wp).instant);
   const emojis=[...new Set(list.map(s=>emp(s.wp).emoji))].join("");
-  html+=`
-   <button type="button" class="day ${selectedDate===key?"selected":""} ${today===key?"today":""}" style="grid-column:${col};grid-row:${row}" onclick="selectDay('${key}')">
-    <div class="daytop">
-     <span class="daynum">${day}</span>
-     ${hasInstant?'<span class="day-money">💰</span>':""}
-    </div>
-    <div class="dot">${emojis}</div>
-   </button>`;
+  html+=`<button type="button" class="day ${selectedDate===key?"selected":""} ${today===key?"today":""}" style="grid-column:${col};grid-row:${row}" onclick="selectDay('${key}')"><div class="daytop"><span class="daynum">${day}</span>${hasInstant?'<span class="day-money">💰</span>':""}</div><div class="dot">${emojis}</div></button>`;
  }
  document.getElementById("calendar").innerHTML=html;
- renderDayPanel();
- renderDailySummary();
- renderMonthTotals();
+ renderDayPanel();renderDailySummary();renderMonthTotals();
 }
 function selectDay(key){
- selectedDate=key;
- renderCalendar();
+ selectedDate=key;renderCalendar();
  document.getElementById("addShiftArea").classList.add("open");
  document.getElementById("addShiftButton").textContent="− シフト追加を閉じる";
  openDaySheet();
 }
-
-/* ① 選択日の合計日当・勤務先別内訳 */
 function renderDailySummary(){
  const list=shifts.filter(s=>s.date===selectedDate).filter(isValidPaidShift);
  const total=list.reduce((sum,s)=>sum+pay(s),0);
-
- const details=list.length
-  ?list.map(s=>{
-    const time=isPaidShift(s)?"有給":s.start+"〜"+s.end;
-    return `<div class="daily-breakdown-row">
-      <span>${emp(s.wp).emoji}</span>
-      <span class="daily-breakdown-info">${time}</span>
-      <span class="daily-breakdown-pay">${yen(pay(s))}</span>
-     </div>`;
-   }).join("")
-  :'<span class="daily-empty">勤務なし</span>';
-
- document.getElementById("dailySummary").innerHTML=`
-  <div class="daily-summary">
-   <div class="daily-total">
-    <div class="daily-total-label">日当合計</div>
-    <div class="daily-total-value">${yen(total)}</div>
-   </div>
-   <div class="daily-breakdown">${details}</div>
-  </div>`;
+ const details=list.length?list.map(s=>{
+  const time=isPaidShift(s)?"有給":s.start+"〜"+s.end;
+  return `<div class="daily-breakdown-row"><span>${emp(s.wp).emoji}</span><span class="daily-breakdown-info">${time}</span><span class="daily-breakdown-pay">${yen(pay(s))}</span></div>`;
+ }).join(""):'<span class="daily-empty">勤務なし</span>';
+ document.getElementById("dailySummary").innerHTML=`<div class="daily-summary"><div class="daily-total"><div class="daily-total-label">日当合計</div><div class="daily-total-value">${yen(total)}</div></div><div class="daily-breakdown">${details}</div></div>`;
 }
-
-/* 日付パネル：登録状況と勤務時間・有給ボタン */
 function renderDayPanel(){
  document.getElementById("selectedDate").textContent=selectedDate.replaceAll("-","/");
-
  const list=shifts.filter(s=>s.date===selectedDate);
- document.getElementById("dayStatus").innerHTML=list.length
-  ?""
-  :"<p class='empty-summary'>この日の登録シフトはありません。</p>";
-
+ document.getElementById("dayStatus").innerHTML=list.length?"":"<p class='empty-summary'>この日の登録シフトはありません。</p>";
  const presetHtml=employerGroups().map(g=>{
   const w=g.w,k=g.key;
   if(!w.presets?.length)return "";
-  return w.presets.map(p=>
-   `<button class="preset" onclick='addShift("${selectedDate}","${k}",${JSON.stringify(p)})'><span class="preset-emoji">${w.emoji}</span><span class="preset-time">${p[0]}〜${p[1]}</span></button>`
-  ).join("");
+  return w.presets.map(p=>`<button class="preset" onclick='addShift("${selectedDate}","${k}",${JSON.stringify(p)})'><span class="preset-emoji">${w.emoji}</span><span class="preset-time">${p[0]}〜${p[1]}</span></button>`).join("");
  }).join("");
-
- document.getElementById("dayPresets").innerHTML=`
-  <div class="add-caption">勤務時間を選択して登録</div>
-  <div class="preset-grid">${presetHtml}</div>
-  <div class="paid-area">
-   <div class="paid-title">有給登録</div>
-   <div class="paid-grid">
-    ${employerGroups().filter(g=>g.ids.some(isPaidEmployer)).map(g=>{
-     const paidWp=g.ids.find(isPaidEmployer);
-     return `<button class="preset paidbtn" onclick="addShift('${selectedDate}','${paidWp}',null,'paid')"><span class="preset-emoji">${emp(paidWp).emoji}</span><span>有給</span></button>`;
-    }).join("")}
-   </div>
-  </div>`;
+ document.getElementById("dayPresets").innerHTML=`<div class="add-caption">勤務時間を選択して登録</div><div class="preset-grid">${presetHtml}</div><div class="paid-area"><div class="paid-title">有給登録</div><div class="paid-grid">${employerGroups().filter(g=>g.ids.some(isPaidEmployer)).map(g=>{
+  const paidWp=g.ids.find(isPaidEmployer);
+  return `<button class="preset paidbtn" onclick="addShift('${selectedDate}','${paidWp}',null,'paid')"><span class="preset-emoji">${emp(paidWp).emoji}</span><span>有給</span></button>`;
+ }).join("")}</div></div>`;
 }
 function shiftsInMonth(key){return shifts.filter(s=>s.date&&s.date.startsWith(key))}
 function monthNumbers(list){
- const validList=list.filter(isValidPaidShift);
- const workList=list.filter(s=>!isPaidShift(s));
+ const validList=list.filter(isValidPaidShift),workList=list.filter(s=>!isPaidShift(s));
  const gross=validList.reduce((a,s)=>a+pay(s),0);
  const deposit=validList.reduce((a,s)=>a+(!emp(s.wp).instant?pay(s):0),0);
  const h=workList.reduce((a,s)=>a+hours(s),0);
  return {h,gross,deposit,net:deposit*.842};
 }
 function renderMonthTotals(){
- const key=dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7);
- const totals=monthNumbers(shiftsInMonth(key));
+ const key=dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7),totals=monthNumbers(shiftsInMonth(key));
  document.getElementById("monthHours").textContent=totals.h.toFixed(1)+"時間";
  document.getElementById("monthGross").textContent=yen(totals.gross);
  document.getElementById("monthDeposit").textContent=yen(totals.deposit);
  document.getElementById("monthNet").textContent=yen(totals.net);
 }
 
-/* 一括登録 */
+/* 一括登録・一括削除 */
 function renderRegister(){
- document.getElementById("bulkYear").innerHTML=Array.from({length:5},(_,i)=>new Date().getFullYear()-1+i).map(y=>`<option>${y}</option>`).join("");
+ const years=Array.from({length:5},(_,i)=>new Date().getFullYear()-1+i);
+ document.getElementById("bulkYear").innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join("");
  document.getElementById("bulkYear").value=viewDate.getFullYear();
+ document.getElementById("deleteYear").innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join("");
+ document.getElementById("deleteYear").value=viewDate.getFullYear();
+
  document.getElementById("bulkMonths").innerHTML=Array.from({length:12},(_,i)=>`<button class="${bulkMonthSet.has(i+1)?"on":""}" onclick="toggleBulkMonth(${i+1},this)">${i+1}</button>`).join("");
  document.getElementById("bulkDays").innerHTML=["日","月","火","水","木","金","土"].map((d,i)=>`<button class="${bulkDaySet.has(i)?"on":""}" onclick="toggleBulkDay(${i},this)">${d}</button>`).join("");
+
+ document.getElementById("deleteMonths").innerHTML=Array.from({length:12},(_,i)=>`<button class="${deleteMonthSet.has(i+1)?"on":""}" onclick="toggleDeleteMonth(${i+1},this)">${i+1}</button>`).join("");
+ document.getElementById("deleteDays").innerHTML=["日","月","火","水","木","金","土"].map((d,i)=>`<button class="${deleteDaySet.has(i)?"on":""}" onclick="toggleDeleteDay(${i},this)">${d}</button>`).join("");
+
  const opts=employerGroups().map(g=>`<option value="${g.key}">${g.w.emoji}</option>`).join("");
  document.getElementById("bulkEmployer").innerHTML=opts;
  document.getElementById("deleteEmployer").innerHTML='<option value="all">すべて</option>'+opts;
- renderBulkPresets();
+ renderBulkPresets();renderDeletePresets();
 }
 function toggleBulkMonth(m,b){bulkMonthSet.has(m)?bulkMonthSet.delete(m):bulkMonthSet.add(m);b.classList.toggle("on")}
 function toggleBulkDay(d,b){bulkDaySet.has(d)?bulkDaySet.delete(d):bulkDaySet.add(d);b.classList.toggle("on")}
+function toggleDeleteMonth(m,b){deleteMonthSet.has(m)?deleteMonthSet.delete(m):deleteMonthSet.add(m);b.classList.toggle("on")}
+function toggleDeleteDay(d,b){deleteDaySet.has(d)?deleteDaySet.delete(d):deleteDaySet.add(d);b.classList.toggle("on")}
 function renderBulkPresets(){
  const k=document.getElementById("bulkEmployer").value,w=emp(k);
  document.getElementById("bulkPreset").innerHTML=(w.presets||[]).map((p,i)=>`<option value="${i}">${p[0]}〜${p[1]}</option>`).join("");
 }
+function renderDeletePresets(){
+ const k=document.getElementById("deleteEmployer").value;
+ let options='<option value="all">すべて</option>';
+ if(k==="all"){
+  const all=[];
+  employerGroups().forEach(g=>(g.w.presets||[]).forEach(p=>{
+   const key=p[0]+"|"+p[1];
+   if(!all.some(x=>x.key===key))all.push({key,label:g.w.emoji+" "+p[0]+"〜"+p[1]});
+  }));
+  options+=all.map(p=>`<option value="${p.key}">${p.label}</option>`).join("");
+ }else{
+  const w=emp(k);
+  options+=(w.presets||[]).map(p=>`<option value="${p[0]}|${p[1]}">${p[0]}〜${p[1]}</option>`).join("");
+ }
+ document.getElementById("deletePreset").innerHTML=options;
+}
 document.getElementById("bulkEmployer").onchange=renderBulkPresets;
+document.getElementById("deleteEmployer").onchange=renderDeletePresets;
+
 function bulkAdd(){
  const y=Number(document.getElementById("bulkYear").value),k=document.getElementById("bulkEmployer").value;
  const w=emp(k),idx=Number(document.getElementById("bulkPreset").value),p=w.presets[idx];
@@ -561,15 +512,35 @@ function bulkAdd(){
  alert(count+"件登録したよ。"+(skipped?"\n"+skipped+"件は既存シフトと時間が重複するためスキップしたよ。":""));
 }
 function bulkDelete(){
- const month=document.getElementById("deleteMonth").value,k=document.getElementById("deleteEmployer").value;
- if(!month){alert("対象月を選択してね");return}
+ const y=Number(document.getElementById("deleteYear").value);
+ const k=document.getElementById("deleteEmployer").value;
+ const preset=document.getElementById("deletePreset").value;
+
+ if(!deleteMonthSet.size||!deleteDaySet.size){alert("月・曜日を選択してね");return}
+
  const targetIds=k==="all"?null:employerGroup(k).ids;
+ const before=shifts.length;
+
  shifts=shifts.filter(s=>{
-  if(!s.date.startsWith(month))return true;
-  if(k==="all")return false;
-  return !targetIds.includes(s.wp);
+  if(!s.date)return true;
+  const [sy,sm,sd]=s.date.split("-").map(Number);
+  if(sy!==y||!deleteMonthSet.has(sm))return true;
+  const dt=new Date(sy,sm-1,sd);
+  if(!deleteDaySet.has(dt.getDay()))return true;
+  if(targetIds&&!targetIds.includes(s.wp))return true;
+
+  if(preset!=="all"){
+   if(isPaidShift(s))return true;
+   const [start,end]=preset.split("|");
+   if(s.start!==start||s.end!==end)return true;
+  }
+  return false;
  });
+
+ const deleted=before-shifts.length;
+ if(deleted===0){alert("条件に一致するシフトはありませんでした。");return}
  save();renderAll();
+ alert(deleted+"件のシフトを削除したよ。");
 }
 
 /* 給与計算 */
@@ -578,7 +549,6 @@ function renderSalary(){
  document.getElementById("salaryMonth").value=month;
  const [salaryYearNum,salaryMonthNum]=month.split("-").map(Number);
  document.getElementById("salaryMonthTitle").textContent=salaryYearNum+"年"+salaryMonthNum+"月";
-
  const list=shiftsInMonth(month),totals=monthNumbers(list);
  document.getElementById("salaryHours").textContent=totals.h.toFixed(1)+"時間";
  document.getElementById("salaryGross").textContent=yen(totals.gross);
@@ -643,10 +613,7 @@ function paidEntitlement(w){
  const schedule={1:[1,2,2,2,3,3],2:[3,4,4,5,5,6],3:[5,6,6,8,9,10],4:[7,8,9,10,12,13],5:[10,11,12,14,16,18]};
  const days=Math.min(5,Math.max(1,Number(w.days)));
  const vals=schedule[days]||[10,11,12,14,16,18];
- for(let i=0;i<6;i++){
-  const d=new Date(hire);d.setMonth(d.getMonth()+6+i*12);
-  if(d<=now)months=i+1;
- }
+ for(let i=0;i<6;i++){const d=new Date(hire);d.setMonth(d.getMonth()+6+i*12);if(d<=now)months=i+1}
  return months===0?0:vals[Math.min(months-1,5)];
 }
 
@@ -735,15 +702,12 @@ function importData(e){
  };
  r.readAsText(f);
 }
-
-/* 全画面更新 */
 function renderAll(){
  renderCalendar();renderMonthTotals();renderRegister();renderSalary();renderSettings();
 }
 document.getElementById("salaryMonth").value=dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7);
 document.getElementById("salaryYear").innerHTML=Array.from({length:7},(_,i)=>new Date().getFullYear()-3+i).map(y=>`<option value="${y}">${y}年</option>`).join("");
 document.getElementById("salaryYear").value=viewDate.getFullYear();
-document.getElementById("deleteMonth").value=dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7);
 renderAll();
 </script>
 </body>
