@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -90,26 +89,11 @@ input:focus,select:focus{outline:none;border-color:#91bda0;box-shadow:0 0 0 2px 
 .sheet-date{font-size:16px;font-weight:bold;color:#405b49}
 .sheet-close{border:0;background:#edf4ef;color:#66816e;border-radius:50%;width:30px;height:30px;font-size:18px;line-height:1}
 
-/* 日当 */
-.day-pay{margin:0 0 12px;padding:12px;background:#f1f7f3;border:1px solid #e1ece4;border-radius:11px}
-.day-pay-total{font-size:21px;font-weight:bold;line-height:1.4;color:#476b52}
-.day-pay-breakdown{font-size:12px;font-weight:normal;color:#819286;margin-left:5px}
-
-/* 登録済みシフト */
-.shift-section-title{font-size:12px;font-weight:bold;margin:12px 0 5px;color:#587360}
-.shiftline{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #edf2ee;gap:8px}
-.shiftline:last-child{border-bottom:0}
-.shiftleft{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
-.shiftleft .emoji{font-size:18px}
-.shiftinfo{font-size:12px;color:#718176}
-.shift-pay{flex-shrink:0;white-space:nowrap;font-size:12px;font-weight:bold;color:#4d6854}
-.del{border:0;background:#fff0ef;color:#c47770;border-radius:7px;padding:6px 9px;flex-shrink:0}
-
 /* シフト追加 */
-.add-shift-button{width:100%;border:1px solid #dce9df;background:#f5faf6;color:#62816a;border-radius:11px;padding:12px;margin-top:13px;font-weight:bold}
+.add-shift-button{width:100%;border:1px solid #dce9df;background:#f5faf6;color:#62816a;border-radius:11px;padding:12px;margin-top:4px;margin-bottom:12px;font-weight:bold}
 .add-shift-area{overflow:hidden;max-height:0;opacity:0;transition:max-height .3s ease,opacity .25s ease}
 .add-shift-area.open{max-height:1000px;opacity:1}
-.add-caption{font-size:11px;color:#8b9b90;margin:12px 0 8px}
+.add-caption{font-size:11px;color:#8b9b90;margin:4px 0 8px}
 .preset-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .preset{border:1px solid #e2ebe4;background:#fff;border-radius:11px;padding:13px 6px;font-size:12px;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:48px;color:#506a57}
 .preset:active{background:#edf5ef}
@@ -119,7 +103,7 @@ input:focus,select:focus{outline:none;border-color:#91bda0;box-shadow:0 0 0 2px 
 .paid-title{font-size:11px;color:#829387;margin-bottom:8px}
 .paid-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .paidbtn{border-color:#e4dcbf;background:#fffaf0}
-.empty-summary{font-size:11px;color:#91a095;padding:8px 0}
+.empty-summary{font-size:11px;color:#91a095;padding:4px 0 10px;margin:0}
 
 @media(max-width:380px){
  main{padding:9px}
@@ -135,11 +119,6 @@ input:focus,select:focus{outline:none;border-color:#91bda0;box-shadow:0 0 0 2px 
  .yearly-table{font-size:10px}
  .yearly-table th,.yearly-table td{padding:8px 5px}
  .preset{padding:11px 3px;font-size:11px}
- .daily-summary{gap:7px}
- .daily-total{min-width:76px}
- .daily-total-value{font-size:17px}
- .daily-breakdown{padding-left:7px}
- .daily-breakdown-row{font-size:10px;gap:3px}
 }
 </style>
 </head>
@@ -156,12 +135,10 @@ input:focus,select:focus{outline:none;border-color:#91bda0;box-shadow:0 0 0 2px 
   <div class="calendar" id="calendar"></div>
  </div>
 
- <!-- ① 選択日の合計日当・勤務先別内訳 -->
  <div class="panel">
   <div id="dailySummary"></div>
  </div>
 
- <!-- ② 月間集計 -->
  <div class="panel">
   <div class="summary-grid">
    <div class="summary-item"><div class="summary-label">総労働時間</div><div class="summary-value" id="monthHours">0時間</div></div>
@@ -266,10 +243,9 @@ input:focus,select:focus{outline:none;border-color:#91bda0;box-shadow:0 0 0 2px 
    <button class="sheet-close" onclick="closeDaySheet()">×</button>
   </div>
  </div>
- <div id="dayPay"></div>
- <div id="dayShifts"></div>
- <button class="add-shift-button" id="addShiftButton" onclick="toggleAddShift()">＋ シフトを追加</button>
- <div id="addShiftArea" class="add-shift-area">
+ <div id="dayStatus"></div>
+ <button class="add-shift-button" id="addShiftButton" onclick="toggleAddShift()">− シフト追加を閉じる</button>
+ <div id="addShiftArea" class="add-shift-area open">
   <div id="dayPresets"></div>
  </div>
 </div>
@@ -471,8 +447,8 @@ function renderCalendar(){
 function selectDay(key){
  selectedDate=key;
  renderCalendar();
- document.getElementById("addShiftArea").classList.remove("open");
- document.getElementById("addShiftButton").textContent="＋ シフトを追加";
+ document.getElementById("addShiftArea").classList.add("open");
+ document.getElementById("addShiftButton").textContent="− シフト追加を閉じる";
  openDaySheet();
 }
 
@@ -502,32 +478,13 @@ function renderDailySummary(){
   </div>`;
 }
 
-/* 日付パネル：日当と登録済み一覧を最初から表示 */
+/* 日付パネル：登録状況と勤務時間・有給ボタン */
 function renderDayPanel(){
  document.getElementById("selectedDate").textContent=selectedDate.replaceAll("-","/");
+
  const list=shifts.filter(s=>s.date===selectedDate);
- const validList=list.filter(isValidPaidShift);
- const dailyTotal=validList.reduce((a,s)=>a+pay(s),0);
- const breakdown=validList.map(s=>pay(s));
- const breakdownText=breakdown.length?"("+breakdown.map(yen).join(" / ")+")":"";
-
- document.getElementById("dayPay").innerHTML=`
-  <div class="day-pay">
-   <div class="day-pay-total">${yen(dailyTotal)}<span class="day-pay-breakdown">${breakdownText}</span></div>
-  </div>`;
-
- document.getElementById("dayShifts").innerHTML=list.length
-  ?`<div class="shift-section-title">登録済みシフト</div>`+
-   list.map(s=>`
-    <div class="shiftline">
-     <div class="shiftleft">
-      <span class="emoji">${emp(s.wp).emoji}</span>
-      <span class="shiftinfo">${isPaidShift(s)?"有給":s.start+"〜"+s.end}${isPaidShift(s)?"":"　"+hours(s).toFixed(2)+"h"}</span>
-     </div>
-     <span class="shift-pay">${yen(pay(s))}</span>
-     <button class="del" onclick="removeShift('${s.id}')">削除</button>
-    </div>
-   `).join("")
+ document.getElementById("dayStatus").innerHTML=list.length
+  ?""
   :"<p class='empty-summary'>この日の登録シフトはありません。</p>";
 
  const presetHtml=employerGroups().map(g=>{
