@@ -269,6 +269,12 @@ let employers=data.employers;
 let shifts=data.shifts;
 let viewDate=new Date();viewDate.setDate(1);
 let selectedDate=localDateKey(new Date());
+
+/* 2回タップ判定用 */
+let lastDayTapKey=null;
+let lastDayTapTime=0;
+const DOUBLE_TAP_INTERVAL=350;
+
 let bulkMonthSet=new Set([new Date().getMonth()+1]);
 let bulkDaySet=new Set([1,2,3,4,5,6,0]);
 let deleteMonthSet=new Set([new Date().getMonth()+1]);
@@ -378,7 +384,12 @@ function closeDaySheet(){
  document.getElementById("daySheet").classList.remove("open");
  document.getElementById("sheetBackdrop").classList.remove("open");
 }
-function changeMonth(n){viewDate.setMonth(viewDate.getMonth()+n);renderCalendar()}
+function changeMonth(n){
+ viewDate.setMonth(viewDate.getMonth()+n);
+ lastDayTapKey=null;
+ lastDayTapTime=0;
+ renderCalendar();
+}
 function changeSalaryMonth(n){
  const input=document.getElementById("salaryMonth");
  const current=input.value||dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7);
@@ -389,6 +400,8 @@ function changeSalaryMonth(n){
 }
 function showPage(id){
  closeDaySheet();
+ lastDayTapKey=null;
+ lastDayTapTime=0;
  document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===id));
  document.querySelectorAll(".bottom-nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===id));
  if(id==="register")renderRegister();
@@ -413,12 +426,29 @@ function renderCalendar(){
  document.getElementById("calendar").innerHTML=html;
  renderDayPanel();renderDailySummary();renderMonthTotals();
 }
+
+/* 1回目は日付選択、同じ日付を350ms以内に2回タップすると登録画面を開く */
 function selectDay(key){
- selectedDate=key;renderCalendar();
- document.getElementById("addShiftArea").classList.add("open");
- document.getElementById("addShiftButton").textContent="− シフト追加を閉じる";
- openDaySheet();
+ const now=Date.now();
+ const isDoubleTap=lastDayTapKey===key&&(now-lastDayTapTime)<=DOUBLE_TAP_INTERVAL;
+
+ selectedDate=key;
+ renderCalendar();
+
+ if(isDoubleTap){
+  lastDayTapKey=null;
+  lastDayTapTime=0;
+  document.getElementById("addShiftArea").classList.add("open");
+  document.getElementById("addShiftButton").textContent="− シフト追加を閉じる";
+  renderDayPanel();
+  openDaySheet();
+ }else{
+  lastDayTapKey=key;
+  lastDayTapTime=now;
+  closeDaySheet();
+ }
 }
+
 function renderDailySummary(){
  const list=shifts.filter(s=>s.date===selectedDate).filter(isValidPaidShift);
  const total=list.reduce((sum,s)=>sum+pay(s),0);
