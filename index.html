@@ -2,12 +2,14 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>マイシフト</title>
 <style>
 *{box-sizing:border-box}
+html{touch-action:manipulation}
 body{margin:0;background:#f2f7f4;color:#35443b;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;font-size:14px;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
-button{cursor:pointer;font:inherit}
+button{cursor:pointer;font:inherit;touch-action:manipulation}
+input,select,label{touch-action:manipulation}
 main{padding:12px;max-width:700px;margin:auto}
 .page{display:none}.page.active{display:block}
 .panel{background:white;border-radius:15px;padding:13px;margin-bottom:12px;box-shadow:0 2px 8px rgba(75,115,88,.045);border:1px solid #e8f0ea}
@@ -18,7 +20,7 @@ h3{font-size:14px;margin:0 0 12px;color:#405c49}
 .calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(7,auto);gap:3px;width:100%;min-width:0}
 .calendar>*{min-width:0;max-width:100%}
 .dayname{width:100%;text-align:center;color:#8b9d90;font-size:10px;padding:3px 0;grid-row:1}
-.day{display:block;width:100%;min-width:0;min-height:49px;padding:3px 1px;background:#f8fbf9;border:1px solid #edf2ee;border-radius:8px;text-align:left;overflow:hidden;color:#405047}
+.day{display:block;width:100%;min-width:0;min-height:49px;padding:3px 1px;background:#f8fbf9;border:1px solid #edf2ee;border-radius:8px;text-align:left;overflow:hidden;color:#405047;touch-action:manipulation}
 .day.empty{background:transparent;border:0}
 .day.selected{border:2px solid #82b696;background:#eaf5ed}
 .day.today{background:#f1f7e9}
@@ -270,10 +272,9 @@ let shifts=data.shifts;
 let viewDate=new Date();viewDate.setDate(1);
 let selectedDate=localDateKey(new Date());
 
-/* 2回タップ判定用 */
 let lastDayTapKey=null;
 let lastDayTapTime=0;
-const DOUBLE_TAP_INTERVAL=350;
+const DOUBLE_TAP_INTERVAL=400;
 
 let bulkMonthSet=new Set([new Date().getMonth()+1]);
 let bulkDaySet=new Set([1,2,3,4,5,6,0]);
@@ -424,27 +425,34 @@ function renderCalendar(){
   html+=`<button type="button" class="day ${selectedDate===key?"selected":""} ${today===key?"today":""}" style="grid-column:${col};grid-row:${row}" onclick="selectDay('${key}')"><div class="daytop"><span class="daynum">${day}</span>${hasInstant?'<span class="day-money">💰</span>':""}</div><div class="dot">${emojis}</div></button>`;
  }
  document.getElementById("calendar").innerHTML=html;
- renderDayPanel();renderDailySummary();renderMonthTotals();
+ renderDayPanel();
+ renderDailySummary();
+ renderMonthTotals();
 }
 
-/* 1回目は日付選択、同じ日付を350ms以内に2回タップすると登録画面を開く */
+/* 1回タップ：日付選択と日当表示。2回タップ：登録画面を開く */
 function selectDay(key){
  const now=Date.now();
  const isDoubleTap=lastDayTapKey===key&&(now-lastDayTapTime)<=DOUBLE_TAP_INTERVAL;
 
  selectedDate=key;
- renderCalendar();
 
+ /* 次のタップ判定を先に更新してから画面を描画 */
  if(isDoubleTap){
   lastDayTapKey=null;
   lastDayTapTime=0;
-  document.getElementById("addShiftArea").classList.add("open");
-  document.getElementById("addShiftButton").textContent="− シフト追加を閉じる";
-  renderDayPanel();
-  openDaySheet();
  }else{
   lastDayTapKey=key;
   lastDayTapTime=now;
+ }
+
+ renderCalendar();
+
+ if(isDoubleTap){
+  document.getElementById("addShiftArea").classList.add("open");
+  document.getElementById("addShiftButton").textContent="− シフト追加を閉じる";
+  openDaySheet();
+ }else{
   closeDaySheet();
  }
 }
@@ -749,6 +757,12 @@ function importData(e){
 function renderAll(){
  renderCalendar();renderMonthTotals();renderRegister();renderSalary();renderSettings();
 }
+
+/* iPhone Safariのピンチ操作による拡大を防止 */
+document.addEventListener("gesturestart",e=>e.preventDefault(),{passive:false});
+document.addEventListener("gesturechange",e=>e.preventDefault(),{passive:false});
+document.addEventListener("gestureend",e=>e.preventDefault(),{passive:false});
+
 document.getElementById("salaryMonth").value=dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7);
 document.getElementById("salaryYear").innerHTML=Array.from({length:7},(_,i)=>new Date().getFullYear()-3+i).map(y=>`<option value="${y}">${y}年</option>`).join("");
 document.getElementById("salaryYear").value=viewDate.getFullYear();
