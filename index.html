@@ -34,6 +34,7 @@ h3{font-size:14px;margin:0 0 12px;color:#405c49}
 .daily-breakdown-row{display:flex;align-items:center;gap:5px;min-width:0;font-size:11px;line-height:1.7}
 .daily-breakdown-info{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#607568}
 .daily-breakdown-pay{flex-shrink:0;font-weight:bold;color:#4d6854;white-space:nowrap}
+.daily-breakdown-delete{flex-shrink:0;border:0;background:#fff0ef;color:#c47770;border-radius:6px;padding:3px 7px;font-size:10px;line-height:1.5}
 .daily-empty{font-size:11px;color:#91a095}
 .summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
 .summary-item{display:flex;flex-direction:column;justify-content:space-between;min-width:0;min-height:76px;padding:11px 9px;background:#f7faf8;border:1px solid #e7efe9;border-radius:11px;overflow:hidden}
@@ -97,6 +98,9 @@ input:focus,select:focus{outline:none;border-color:#91bda0;box-shadow:0 0 0 2px 
  .summary-grid{gap:7px}.summary-item{min-height:72px;padding:10px 8px}
  .summary-value{font-size:15px}.yearly-table{font-size:10px}
  .yearly-table th,.yearly-table td{padding:8px 5px}.preset{padding:11px 3px;font-size:11px}
+ .daily-summary{gap:7px}.daily-total{min-width:76px}.daily-total-value{font-size:17px}
+ .daily-breakdown{padding-left:7px}.daily-breakdown-row{font-size:10px;gap:3px}
+ .daily-breakdown-delete{padding:3px 5px;font-size:9px}
 }
 </style>
 </head>
@@ -354,7 +358,12 @@ function addShift(date,wp,preset,type="work"){
  }
  shifts.push(s);save();renderAll();openDaySheet();return true;
 }
-function removeShift(id){shifts=shifts.filter(s=>String(s.id)!==String(id));save();renderAll();renderDayPanel()}
+function removeShift(id){
+ shifts=shifts.filter(s=>String(s.id)!==String(id));
+ save();
+ renderAll();
+ renderDayPanel();
+}
 function toggleAddShift(){
  const area=document.getElementById("addShiftArea");
  const button=document.getElementById("addShiftButton");
@@ -415,7 +424,12 @@ function renderDailySummary(){
  const total=list.reduce((sum,s)=>sum+pay(s),0);
  const details=list.length?list.map(s=>{
   const time=isPaidShift(s)?"有給":s.start+"〜"+s.end;
-  return `<div class="daily-breakdown-row"><span>${emp(s.wp).emoji}</span><span class="daily-breakdown-info">${time}</span><span class="daily-breakdown-pay">${yen(pay(s))}</span></div>`;
+  return `<div class="daily-breakdown-row">
+   <span>${emp(s.wp).emoji}</span>
+   <span class="daily-breakdown-info">${time}</span>
+   <span class="daily-breakdown-pay">${yen(pay(s))}</span>
+   <button type="button" class="daily-breakdown-delete" onclick="removeShift('${s.id}')">削除</button>
+  </div>`;
  }).join(""):'<span class="daily-empty">勤務なし</span>';
  document.getElementById("dailySummary").innerHTML=`<div class="daily-summary"><div class="daily-total"><div class="daily-total-label">日当合計</div><div class="daily-total-value">${yen(total)}</div></div><div class="daily-breakdown">${details}</div></div>`;
 }
