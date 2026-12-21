@@ -1,18 +1,11 @@
-
 const SUPABASE_URL="https://zqifjvvmfmeibfufpcln.supabase.co";
 const SUPABASE_KEY="sb_publishable_ou-wjxtBZF8o73bVSg65vA_9sSCkiyF";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 const KEY="myShiftData_v1";
+const CALENDAR_KEY="myShiftCalendarEvents_v1";
 const NO_PAID_IDS=["wp_wakashachiya","wp_torisan"];
-
-/* Supabaseのshiftsテーブルにアプリ全体を1ユーザー1行で保存する */
-const CLOUD_ROW={
- shift_date:"2000-01-01",
- employer:"__APP_DATA__",
- start_time:"00:00",
- end_time:"00:00"
-};
+const CLOUD_ROW={shift_date:"2000-01-01",employer:"__APP_DATA__",start_time:"00:00",end_time:"00:00"};
 
 let currentUser=null;
 let syncTimer=null;
@@ -21,6 +14,7 @@ let loadingUserId=null;
 let lastLoadedUserId=null;
 let syncRevision=0;
 let isApplyingCloud=false;
+let calendarEvents=[];
 
 function setAuthMessage(message,isError=false){
  const el=document.getElementById("authMessage");
@@ -63,8 +57,6 @@ async function login(event){
   button.textContent="ログイン";
  }
 }
-
-/* ログイン入力欄：入力フォーカスを妨げない */
 document.getElementById("loginForm").addEventListener("submit",login);
 ["loginEmail","loginPassword"].forEach(id=>{
  const field=document.getElementById(id);
@@ -73,7 +65,6 @@ document.getElementById("loginForm").addEventListener("submit",login);
   field.style.userSelect="text";
  });
 });
-
 async function logout(){
  if(!confirm("ログアウトしますか？"))return;
  try{
@@ -87,16 +78,11 @@ async function logout(){
   alert("ログアウト時にエラーが発生しました："+error.message);
  }
 }
-function localSnapshot(){
- return JSON.stringify({employers,shifts});
-}
+function localSnapshot(){return JSON.stringify({employers,shifts})}
 function restoreCloudData(cloudData){
  if(!cloudData||typeof cloudData!=="object")return false;
  if(!cloudData.employers||!Array.isArray(cloudData.shifts))return false;
- try{
-  const backupKey=KEY+"_before_cloud_"+Date.now();
-  localStorage.setItem(backupKey,localSnapshot());
- }catch(e){}
+ try{localStorage.setItem(KEY+"_before_cloud_"+Date.now(),localSnapshot())}catch(e){}
  isApplyingCloud=true;
  try{
   employers={...cloudData.employers};
@@ -108,9 +94,7 @@ function restoreCloudData(cloudData){
   data={employers,shifts};
   try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
   renderAll();
- }finally{
-  isApplyingCloud=false;
- }
+ }finally{isApplyingCloud=false}
  return true;
 }
 async function handleSignedInUser(user){
@@ -121,13 +105,8 @@ async function handleSignedInUser(user){
  showApp(user);
  setSyncStatus("クラウドデータを読み込み中…");
  try{
-  const {data:row,error}=await supabaseClient
-   .from("shifts")
-   .select("app_data")
-   .eq("user_id",user.id)
-   .maybeSingle();
+  const {data:row,error}=await supabaseClient.from("shifts").select("app_data").eq("user_id",user.id).maybeSingle();
   if(error)throw error;
-
   if(row&&row.app_data){
    const restored=restoreCloudData(row.app_data);
    if(!restored)throw new Error("クラウドデータの形式を確認できませんでした");
@@ -142,29 +121,19 @@ async function handleSignedInUser(user){
  }catch(error){
   lastLoadedUserId=null;
   setSyncStatus("同期エラー："+(error.message||"通信に失敗しました"),true);
- }finally{
-  loadingUserId=null;
- }
+ }finally{loadingUserId=null}
 }
 async function saveCloudNow(userId){
  if(!userId||!currentUser||currentUser.id!==userId)return;
-
  const payload={
   user_id:userId,
   shift_date:CLOUD_ROW.shift_date,
   employer:CLOUD_ROW.employer,
   start_time:CLOUD_ROW.start_time,
   end_time:CLOUD_ROW.end_time,
-  app_data:{
-   employers:JSON.parse(JSON.stringify(employers)),
-   shifts:JSON.parse(JSON.stringify(shifts))
-  }
+  app_data:{employers:JSON.parse(JSON.stringify(employers)),shifts:JSON.parse(JSON.stringify(shifts))}
  };
-
- const {error}=await supabaseClient
-  .from("shifts")
-  .upsert(payload,{onConflict:"user_id"});
-
+ const {error}=await supabaseClient.from("shifts").upsert(payload,{onConflict:"user_id"});
  if(error)throw error;
 }
 function scheduleCloudSave(){
@@ -207,9 +176,8 @@ async function manualSync(){
  }
 }
 supabaseClient.auth.onAuthStateChange((event,session)=>{
- if(session?.user){
-  setTimeout(()=>handleSignedInUser(session.user),0);
- }else if(event==="SIGNED_OUT"){
+ if(session?.user)setTimeout(()=>handleSignedInUser(session.user),0);
+ else if(event==="SIGNED_OUT"){
   currentUser=null;
   lastLoadedUserId=null;
   clearTimeout(syncTimer);
@@ -220,11 +188,8 @@ async function initializeAuth(){
  try{
   const {data:sessionData,error}=await supabaseClient.auth.getSession();
   if(error)throw error;
-  if(sessionData.session?.user){
-   await handleSignedInUser(sessionData.session.user);
-  }else{
-   showLogin();
-  }
+  if(sessionData.session?.user)await handleSignedInUser(sessionData.session.user);
+  else showLogin();
  }catch(error){
   showLogin("認証情報を確認できませんでした。通信環境を確認してください。",true);
  }
@@ -257,13 +222,17 @@ Object.keys(defaults).forEach(k=>{
 data.shifts=data.shifts||[];
 let employers=data.employers;
 let shifts=data.shifts;
+
+try{
+ calendarEvents=JSON.parse(localStorage.getItem(CALENDAR_KEY)||"[]");
+ if(!Array.isArray(calendarEvents))calendarEvents=[];
+}catch(e){calendarEvents=[]}
+
 let viewDate=new Date();viewDate.setDate(1);
 let selectedDate=localDateKey(new Date());
-
 let lastDayTapKey=null;
 let lastDayTapTime=0;
 const DOUBLE_TAP_INTERVAL=400;
-
 let registerYear=new Date().getFullYear();
 let registerMonthSet=new Set([new Date().getMonth()+1]);
 let registerDaySet=new Set([0,1,2,3,4,5,6]);
@@ -277,12 +246,16 @@ function save(){
  try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){console.error("ローカル保存エラー",e)}
  scheduleCloudSave();
 }
+function saveCalendarEvents(){
+ try{localStorage.setItem(CALENDAR_KEY,JSON.stringify(calendarEvents))}catch(e){alert("カレンダー予定を保存できませんでした")}
+}
 function emp(k){return employers[k]||{emoji:"⚪",rate:0,transport:0,presets:[]}}
 function yen(n){return "¥"+Math.round(n||0).toLocaleString("ja-JP")}
 function dateKey(y,m,d){return y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0")}
 function parseTime(t){
  if(typeof t!=="string"||!t.includes(":"))return NaN;
- let [h,m]=t.split(":").map(Number);return h*60+m;
+ let [h,m]=t.split(":").map(Number);
+ return h*60+m;
 }
 function employerSignature(w){
  return JSON.stringify({emoji:w.emoji||"",rate:Number(w.rate||0),transport:Number(w.transport||0),payday:Number(w.payday||0),closing:Number(w.closing||31),instant:!!w.instant,paidHours:Number(w.paidHours||0),hire:w.hire||"",days:Number(w.days||0),presets:(w.presets||[]).map(p=>[p[0],p[1]])});
@@ -361,9 +334,7 @@ function addShift(date,wp,preset,type="work"){
 }
 function removeShift(id){
  shifts=shifts.filter(s=>String(s.id)!==String(id));
- save();
- renderAll();
- renderDayPanel();
+ save();renderAll();renderDayPanel();
 }
 function toggleAddShift(){
  const area=document.getElementById("addShiftArea");
@@ -381,9 +352,7 @@ function closeDaySheet(){
 }
 function changeMonth(n){
  viewDate.setMonth(viewDate.getMonth()+n);
- lastDayTapKey=null;
- lastDayTapTime=0;
- renderCalendar();
+ lastDayTapKey=null;lastDayTapTime=0;renderCalendar();
 }
 function changeSalaryMonth(n){
  const input=document.getElementById("salaryMonth");
@@ -399,9 +368,7 @@ function changeSalaryYear(n){
  renderYearlySalary();
 }
 function showPage(id){
- closeDaySheet();
- lastDayTapKey=null;
- lastDayTapTime=0;
+ closeDaySheet();lastDayTapKey=null;lastDayTapTime=0;
  document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===id));
  document.querySelectorAll(".bottom-nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===id));
  if(id==="register")renderRegister();
@@ -409,6 +376,129 @@ function showPage(id){
  if(id==="summary")renderSalary();
 }
 document.querySelectorAll(".bottom-nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+
+/* iPhoneカレンダー予定の受け取り */
+function normalizeCalendarEvent(item,index){
+ if(!item||typeof item!=="object")return null;
+ const rawStart=item.startDate||item.start||item.start_time||item.startTime||"";
+ const rawEnd=item.endDate||item.end||item.end_time||item.endTime||"";
+ const rawDate=item.date||item.eventDate||"";
+ let date=rawDate;
+ let start="",end="";
+ if(rawStart){
+  const d=new Date(rawStart);
+  if(!Number.isNaN(d.getTime())){
+   date=localDateKey(d);
+   start=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  }else if(/^\d{4}-\d{2}-\d{2}/.test(String(rawStart))){
+   date=String(rawStart).slice(0,10);
+   const t=String(rawStart).match(/T(\d{2}):(\d{2})/);
+   if(t)start=t[1]+":"+t[2];
+  }
+ }
+ if(rawEnd){
+  const d=new Date(rawEnd);
+  if(!Number.isNaN(d.getTime())){
+   end=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  }else{
+   const t=String(rawEnd).match(/T(\d{2}):(\d{2})/);
+   if(t)end=t[1]+":"+t[2];
+  }
+ }
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date)))return null;
+ const title=String(item.title||item.name||item.summary||"予定").trim()||"予定";
+ const allDay=!!(item.isAllDay||item.allDay);
+ return {id:String(item.id||("iphone_"+date+"_"+index)),date,title,start:allDay?"終日":start,end:allDay?"":end,allDay};
+}
+function importCalendarEventsFromURL(){
+ const params=new URLSearchParams(location.search);
+ const raw=params.get("calendarData");
+ if(!raw)return false;
+ try{
+  let parsed=JSON.parse(raw);
+  if(parsed&&Array.isArray(parsed.events))parsed=parsed.events;
+  if(!Array.isArray(parsed))throw new Error("予定データが配列ではありません");
+  calendarEvents=parsed.map(normalizeCalendarEvent).filter(Boolean);
+  saveCalendarEvents();
+  history.replaceState(null,"",location.pathname+location.hash);
+  alert("iPhoneカレンダーの予定を"+calendarEvents.length+"件取り込みました。");
+  return true;
+ }catch(error){
+  alert("カレンダー予定を読み込めませんでした："+error.message);
+  return false;
+ }
+}
+function eventsOnDate(date){return calendarEvents.filter(e=>e.date===date)}
+function calendarEventTime(e){
+ if(e.allDay||e.start==="終日")return "終日";
+ if(e.start&&e.end)return e.start+"〜"+e.end;
+ if(e.start)return e.start+"〜";
+ return "時間未設定";
+}
+function clearCalendarEvents(){
+ if(!confirm("取り込んだiPhoneカレンダー予定をすべて削除しますか？"))return;
+ calendarEvents=[];
+ saveCalendarEvents();
+ renderAll();
+ alert("iPhoneカレンダー予定を削除しました。");
+}
+function addCalendarImportControls(){
+ const panel=document.querySelector("#settings .panel");
+ if(!panel||document.getElementById("calendarImportPanel"))return;
+ const box=document.createElement("div");
+ box.id="calendarImportPanel";
+ box.className="panel";
+ box.innerHTML=`
+  <h3>iPhoneカレンダー連携</h3>
+  <div class="note">取り込み済み：<b id="iphoneCalendarCount">${calendarEvents.length}件</b><br>iPhoneのショートカットから予定を受け取ると、マイシフトのカレンダーに⚪️で表示します。予定はこのiPhone内だけに保存し、給与計算には含めません。</div>
+  <div class="actions">
+   <button class="secondary" type="button" onclick="clearCalendarEvents()">取り込んだ予定を削除</button>
+   <button class="secondary" type="button" onclick="exportShiftsToICS()">シフトをカレンダー用に書き出す</button>
+  </div>
+  <div class="note" style="margin-top:9px">予定データの受け取り形式：URLの calendarData に、予定のJSON配列をURLエンコードして渡します。</div>`;
+ panel.parentNode.insertBefore(box,panel.nextSibling);
+}
+
+/* シフトをiPhoneカレンダーに読み込めるICS形式で書き出す */
+function icsEscape(value){
+ return String(value||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+}
+function icsDateTime(date,time){
+ return date.replaceAll("-","")+ "T"+time.replace(":","")+"00";
+}
+function exportShiftsToICS(){
+ const list=shifts.filter(s=>!isPaidShift(s)&&s.date&&s.start&&s.end);
+ if(!list.length){alert("書き出す勤務シフトがありません。");return}
+ const stamp=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
+ const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//MyShift//JP","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+ list.forEach(s=>{
+  let start=parseTime(s.start),end=parseTime(s.end);
+  if(!Number.isFinite(start)||!Number.isFinite(end))return;
+  let endDate=s.date;
+  if(end<=start){
+   const d=new Date(s.date+"T12:00:00");
+   d.setDate(d.getDate()+1);
+   endDate=localDateKey(d);
+  }
+  const title="[マイシフト] "+emp(s.wp).emoji+" 勤務";
+  lines.push("BEGIN:VEVENT");
+  lines.push("UID:myshift-"+icsEscape(s.id)+"@my-shift");
+  lines.push("DTSTAMP:"+stamp);
+  lines.push("DTSTART:"+icsDateTime(s.date,s.start));
+  lines.push("DTEND:"+icsDateTime(endDate,s.end));
+  lines.push("SUMMARY:"+icsEscape(title));
+  lines.push("DESCRIPTION:"+icsEscape("マイシフトから書き出した勤務予定"));
+  lines.push("END:VEVENT");
+ });
+ lines.push("END:VCALENDAR");
+ const blob=new Blob([lines.join("\r\n")],{type:"text/calendar;charset=utf-8"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download="my-shift-calendar.ics";
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+ alert("勤務シフトをカレンダー用ファイルに書き出しました。ファイルを開いてiPhoneカレンダーに追加してください。");
+}
 
 function renderCalendar(){
  const y=viewDate.getFullYear(),m=viewDate.getMonth()+1;
@@ -421,7 +511,8 @@ function renderCalendar(){
   const key=dateKey(y,m,day),list=shifts.filter(s=>s.date===key);
   const hasInstant=list.some(s=>!isPaidShift(s)&&emp(s.wp).instant);
   const emojis=[...new Set(list.map(s=>emp(s.wp).emoji))].join("");
-  html+=`<button type="button" class="day ${selectedDate===key?"selected":""} ${today===key?"today":""}" style="grid-column:${col};grid-row:${row}" onclick="selectDay('${key}')"><div class="daytop"><span class="daynum">${day}</span>${hasInstant?'<span class="day-money">💰</span>':""}</div><div class="dot">${emojis}</div></button>`;
+  const eventDots=eventsOnDate(key).map(()=> "⚪").join("");
+  html+=`<button type="button" class="day ${selectedDate===key?"selected":""} ${today===key?"today":""}" style="grid-column:${col};grid-row:${row}" onclick="selectDay('${key}')"><div class="daytop"><span class="daynum">${day}</span>${hasInstant?'<span class="day-money">💰</span>':""}</div><div class="dot">${emojis}${eventDots}</div></button>`;
  }
  document.getElementById("calendar").innerHTML=html;
  renderDayPanel();
@@ -432,40 +523,47 @@ function selectDay(key){
  const now=Date.now();
  const isDoubleTap=lastDayTapKey===key&&(now-lastDayTapTime)<=DOUBLE_TAP_INTERVAL;
  selectedDate=key;
- if(isDoubleTap){
-  lastDayTapKey=null;
-  lastDayTapTime=0;
- }else{
-  lastDayTapKey=key;
-  lastDayTapTime=now;
- }
+ if(isDoubleTap){lastDayTapKey=null;lastDayTapTime=0}
+ else{lastDayTapKey=key;lastDayTapTime=now}
  renderCalendar();
  if(isDoubleTap){
   document.getElementById("addShiftArea").classList.add("open");
   document.getElementById("addShiftButton").textContent="− シフト追加を閉じる";
   openDaySheet();
- }else{
-  closeDaySheet();
- }
+ }else closeDaySheet();
 }
 function renderDailySummary(){
  const list=shifts.filter(s=>s.date===selectedDate).filter(isValidPaidShift);
  const total=list.reduce((sum,s)=>sum+pay(s),0);
- const details=list.length?list.map(s=>{
+ const events=eventsOnDate(selectedDate);
+ const shiftDetails=list.length?list.map(s=>{
   const time=isPaidShift(s)?"有給":s.start+"〜"+s.end;
-  return `<div class="daily-breakdown-row">
-   <span>${emp(s.wp).emoji}</span>
-   <span class="daily-breakdown-info">${time}</span>
-   <span class="daily-breakdown-pay">${yen(pay(s))}</span>
-   <button type="button" class="daily-breakdown-delete" onclick="removeShift('${s.id}')">削除</button>
-  </div>`;
+  return `<div class="daily-breakdown-row"><span>${emp(s.wp).emoji}</span><span class="daily-breakdown-info">${time}</span><span class="daily-breakdown-pay">${yen(pay(s))}</span><button type="button" class="daily-breakdown-delete" onclick="removeShift('${s.id}')">削除</button></div>`;
  }).join(""):'<span class="daily-empty">勤務なし</span>';
- document.getElementById("dailySummary").innerHTML=`<div class="daily-summary"><div class="daily-total"><div class="daily-total-label">日当合計</div><div class="daily-total-value">${yen(total)}</div></div><div class="daily-breakdown">${details}</div></div>`;
+ const eventDetails=events.map(e=>`
+  <div class="daily-breakdown-row">
+   <span>⚪️</span>
+   <span class="daily-breakdown-info">${calendarEventTime(e)}　${escapeHTML(e.title)}</span>
+  </div>`).join("");
+ document.getElementById("dailySummary").innerHTML=`
+  <div class="daily-summary">
+   <div class="daily-total"><div class="daily-total-label">日当合計</div><div class="daily-total-value">${yen(total)}</div></div>
+   <div class="daily-breakdown">${shiftDetails}${eventDetails}</div>
+  </div>`;
+}
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 function renderDayPanel(){
  document.getElementById("selectedDate").textContent=selectedDate.replaceAll("-","/");
  const list=shifts.filter(s=>s.date===selectedDate);
- document.getElementById("dayStatus").innerHTML=list.length?"":"<p class='empty-summary'>この日の登録シフトはありません。</p>";
+ const events=eventsOnDate(selectedDate);
+ document.getElementById("dayStatus").innerHTML=
+  (events.length?`<div style="padding:8px 0;border-bottom:1px solid #edf2ee;margin-bottom:8px">
+   <div class="note" style="margin-bottom:5px">iPhoneカレンダー</div>
+   ${events.map(e=>`<div class="shiftline"><span>⚪️</span><span>${escapeHTML(calendarEventTime(e))}　${escapeHTML(e.title)}</span></div>`).join("")}
+  </div>`:"")+
+  (list.length?"":"<p class='empty-summary'>この日の登録シフトはありません。</p>");
  const presetHtml=employerGroups().map(g=>{
   const w=g.w,k=g.key;
   if(!w.presets?.length)return "";
@@ -496,19 +594,14 @@ function renderMonthTotals(){
  document.getElementById("monthDeposit").textContent=yen(totals.deposit);
  document.getElementById("monthNet").textContent=yen(totals.net);
 }
-function changeRegisterYear(n){
- registerYear+=n;
- renderRegister();
-}
+function changeRegisterYear(n){registerYear+=n;renderRegister()}
 function renderRegister(){
  document.getElementById("registerYearTitle").textContent=registerYear+"年";
  document.getElementById("registerMonths").innerHTML=Array.from({length:12},(_,i)=>{
-  const m=i+1;
-  return `<button class="${registerMonthSet.has(m)?"on":""}" onclick="toggleRegisterMonth(${m})">${m}月</button>`;
+  const m=i+1;return `<button class="${registerMonthSet.has(m)?"on":""}" onclick="toggleRegisterMonth(${m})">${m}月</button>`;
  }).join("");
  document.getElementById("registerDays").innerHTML=["日","月","火","水","木","金","土"].map((d,i)=>
-  `<button class="${registerDaySet.has(i)?"on":""}" onclick="toggleRegisterDay(${i})">${d}</button>`
- ).join("");
+  `<button class="${registerDaySet.has(i)?"on":""}" onclick="toggleRegisterDay(${i})">${d}</button>`).join("");
  const groups=employerGroups();
  if(!registerEmployer&&groups.length)registerEmployer=groups[0].key;
  document.getElementById("registerEmployers").innerHTML=
@@ -516,46 +609,26 @@ function renderRegister(){
   +`<button class="${registerEmployer==="all"?"on":""}" onclick="selectRegisterEmployer('all')">すべて</button>`;
  renderRegisterPresets();
 }
-function toggleRegisterMonth(m){
- registerMonthSet.has(m)?registerMonthSet.delete(m):registerMonthSet.add(m);
- renderRegister();
-}
-function toggleRegisterDay(d){
- registerDaySet.has(d)?registerDaySet.delete(d):registerDaySet.add(d);
- renderRegister();
-}
-function selectRegisterEmployer(k){
- registerEmployer=k;
- registerPreset="";
- renderRegister();
-}
+function toggleRegisterMonth(m){registerMonthSet.has(m)?registerMonthSet.delete(m):registerMonthSet.add(m);renderRegister()}
+function toggleRegisterDay(d){registerDaySet.has(d)?registerDaySet.delete(d):registerDaySet.add(d);renderRegister()}
+function selectRegisterEmployer(k){registerEmployer=k;registerPreset="";renderRegister()}
 function renderRegisterPresets(){
- const area=document.getElementById("registerPresetArea");
- const target=document.getElementById("registerPresets");
+ const area=document.getElementById("registerPresetArea"),target=document.getElementById("registerPresets");
  if(!registerEmployer){area.classList.add("hidden");return}
  area.classList.remove("hidden");
  let options=[];
- if(registerEmployer==="all"){
-  options=[{value:"all",label:"すべての勤務時間"}];
- }else{
+ if(registerEmployer==="all")options=[{value:"all",label:"すべての勤務時間"}];
+ else{
   const w=emp(registerEmployer);
   options=(w.presets||[]).map((p,i)=>({value:String(i),label:p[0]+"〜"+p[1]}));
   options.push({value:"all",label:"すべて"});
  }
- if(!options.length){
-  target.innerHTML='<div class="note">この勤務先には勤務時間が登録されていません。</div>';
-  return;
- }
+ if(!options.length){target.innerHTML='<div class="note">この勤務先には勤務時間が登録されていません。</div>';return}
  if(!registerPreset)registerPreset=options[0].value;
  if(!options.some(o=>o.value===registerPreset))registerPreset=options[0].value;
- target.innerHTML=options.map(o=>
-  `<button class="${registerPreset===o.value?"on":""}" onclick="selectRegisterPreset('${o.value}')">${o.label}</button>`
- ).join("");
+ target.innerHTML=options.map(o=>`<button class="${registerPreset===o.value?"on":""}" onclick="selectRegisterPreset('${o.value}')">${o.label}</button>`).join("");
 }
-function selectRegisterPreset(value){
- registerPreset=value;
- renderRegisterPresets();
-}
+function selectRegisterPreset(value){registerPreset=value;renderRegisterPresets()}
 function getRegisterDates(){
  if(!registerMonthSet.size||!registerDaySet.size)return [];
  const dates=[];
@@ -577,9 +650,7 @@ function bulkAdd(){
  const p=w.presets[Number(registerPreset)];
  if(!p){alert("勤務時間を選択してね");return}
  let count=0,skipped=0;
- for(const date of getRegisterDates()){
-  if(addShiftSilent(date,registerEmployer,p))count++;else skipped++;
- }
+ for(const date of getRegisterDates()){if(addShiftSilent(date,registerEmployer,p))count++;else skipped++}
  save();renderAll();renderRegister();
  alert(count+"件登録したよ。"+(skipped?"\n"+skipped+"件は既存シフトと時間が重複するためスキップしたよ。":""));
 }
@@ -594,16 +665,14 @@ function bulkDelete(){
   if(targetIds&&!targetIds.includes(s.wp))return true;
   if(registerPreset&&registerPreset!=="all"){
    if(isPaidShift(s))return true;
-   const w=emp(s.wp);
-   const p=w.presets?.[Number(registerPreset)];
+   const w=emp(s.wp),p=w.presets?.[Number(registerPreset)];
    if(!p||s.start!==p[0]||s.end!==p[1])return true;
   }
   return false;
  });
  const deleted=before-shifts.length;
  if(deleted===0){alert("条件に一致するシフトはありませんでした。");return}
- save();renderAll();renderRegister();
- alert(deleted+"件のシフトを削除したよ。");
+ save();renderAll();renderRegister();alert(deleted+"件のシフトを削除したよ。");
 }
 function renderSalary(){
  const month=document.getElementById("salaryMonth").value||dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7);
@@ -623,9 +692,7 @@ function renderSalary(){
   const totalPay=arr.reduce((a,s)=>a+pay(s),0);
   return `<div class="shiftline"><span>${g.w.emoji}</span><span>${arr.length}回　${totalHours.toFixed(1)}h</span><b>${yen(totalPay)}</b></div>`;
  }).join("")||"<p class='empty-summary'>この月の勤務データはありません。</p>";
- renderSalaryEmployerMonthly(list);
- renderPaidSummary();
- renderYearlySalary();
+ renderSalaryEmployerMonthly(list);renderPaidSummary();renderYearlySalary();
 }
 function renderSalaryEmployerMonthly(list){
  document.getElementById("salaryEmployerMonthly").innerHTML=employerGroups().map(g=>{
@@ -662,41 +729,23 @@ function renderYearlySalary(){
 }
 document.getElementById("salaryYear").onchange=renderYearlySalary;
 function paidGrantSchedule(days){
- const schedule={
-  1:[1,2,2,2,3,3],
-  2:[3,4,4,5,5,6],
-  3:[5,6,6,8,9,10],
-  4:[7,8,9,10,12,13],
-  5:[10,11,12,14,16,18]
- };
+ const schedule={1:[1,2,2,2,3,3],2:[3,4,4,5,5,6],3:[5,6,6,8,9,10],4:[7,8,9,10,12,13],5:[10,11,12,14,16,18]};
  return schedule[Math.min(5,Math.max(1,Number(days)||1))];
 }
 function paidGrantDates(hire){
- const first=new Date(hire+"T00:00:00");
- const dates=[new Date(first)];
+ const first=new Date(hire+"T00:00:00"),dates=[new Date(first)];
  dates[0].setMonth(dates[0].getMonth()+6);
- for(let i=1;i<6;i++){
-  const d=new Date(dates[i-1]);
-  d.setFullYear(d.getFullYear()+1);
-  dates.push(d);
- }
+ for(let i=1;i<6;i++){const d=new Date(dates[i-1]);d.setFullYear(d.getFullYear()+1);dates.push(d)}
  return dates;
 }
 function paidEntitlementInfo(w){
  if(!w.hire||!w.days)return {granted:0,next:0,nextDate:null};
- const now=new Date();
- now.setHours(23,59,59,999);
- const schedule=paidGrantSchedule(w.days);
- const dates=paidGrantDates(w.hire);
+ const now=new Date();now.setHours(23,59,59,999);
+ const schedule=paidGrantSchedule(w.days),dates=paidGrantDates(w.hire);
  let granted=0,next=0,nextDate=null;
  for(let i=0;i<dates.length;i++){
-  if(dates[i]<=now){
-   granted+=schedule[i];
-  }else{
-   next=schedule[i];
-   nextDate=dates[i];
-   break;
-  }
+  if(dates[i]<=now)granted+=schedule[i];
+  else{next=schedule[i];nextDate=dates[i];break}
  }
  return {granted,next,nextDate};
 }
@@ -706,14 +755,10 @@ function renderPaidSummary(){
  document.getElementById("paidSummary").innerHTML=groups.map(g=>{
   const eligibleIds=g.ids.filter(isPaidEmployer);
   const used=shifts.filter(s=>eligibleIds.includes(s.wp)&&isPaidShift(s)).length;
-  const info=paidEntitlementInfo(g.w);
-  const remaining=Math.max(0,info.granted-used);
-  const nextLabel=info.nextDate?info.next+"日": "—";
+  const info=paidEntitlementInfo(g.w),remaining=Math.max(0,info.granted-used);
+  const nextLabel=info.nextDate?info.next+"日":"—";
   const nextDateLabel=info.nextDate?`${info.nextDate.getFullYear()}/${info.nextDate.getMonth()+1}/${info.nextDate.getDate()}付与予定`:"";
-  return `<table class="paid-table">
-   <tr><th>勤務先</th><th>付与</th><th>使用</th><th>残り</th><th>次回</th></tr>
-   <tr><td><span class="paid-emoji">${g.w.emoji}</span></td><td>${info.granted}日</td><td>${used}日</td><td>${remaining}日</td><td>${nextLabel}<span class="paid-next-date">${nextDateLabel}</span></td></tr>
-  </table>`;
+  return `<table class="paid-table"><tr><th>勤務先</th><th>付与</th><th>使用</th><th>残り</th><th>次回</th></tr><tr><td><span class="paid-emoji">${g.w.emoji}</span></td><td>${info.granted}日</td><td>${used}日</td><td>${remaining}日</td><td>${nextLabel}<span class="paid-next-date">${nextDateLabel}</span></td></tr></table>`;
  }).join("")||"<p class='note'>有給対象の勤務先なし</p>";
 }
 function renderSettings(){
@@ -738,6 +783,7 @@ function renderSettings(){
    </div>
   </div>`;
  }).join("");
+ addCalendarImportControls();
 }
 function toggleEdit(k){document.getElementById("edit_"+k).classList.toggle("hidden")}
 function updateGroupEmployers(k,callback){const g=employerGroup(k);g.ids.forEach(id=>callback(employers[id]))}
@@ -804,7 +850,8 @@ function renderAll(){
  renderCalendar();renderMonthTotals();renderRegister();renderSalary();renderSettings();
 }
 
-/* iPhoneの入力を妨げるジェスチャー全体のpreventDefaultは使用しない */
+/* URLで渡されたiPhoneカレンダー予定を読み込む */
+importCalendarEventsFromURL();
 
 document.getElementById("salaryMonth").value=dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7);
 document.getElementById("salaryYear").innerHTML=Array.from({length:7},(_,i)=>new Date().getFullYear()-3+i).map(y=>`<option value="${y}">${y}年</option>`).join("");
