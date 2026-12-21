@@ -1,9 +1,18 @@
+
 const SUPABASE_URL="https://zqifjvvmfmeibfufpcln.supabase.co";
 const SUPABASE_KEY="sb_publishable_ou-wjxtBZF8o73bVSg65vA_9sSCkiyF";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 const KEY="myShiftData_v1";
 const NO_PAID_IDS=["wp_wakashachiya","wp_torisan"];
+
+/* Supabaseのshiftsテーブルにアプリ全体を1ユーザー1行で保存する */
+const CLOUD_ROW={
+ shift_date:"2000-01-01",
+ employer:"__APP_DATA__",
+ start_time:"00:00",
+ end_time:"00:00"
+};
 
 let currentUser=null;
 let syncTimer=null;
@@ -88,15 +97,20 @@ function restoreCloudData(cloudData){
   const backupKey=KEY+"_before_cloud_"+Date.now();
   localStorage.setItem(backupKey,localSnapshot());
  }catch(e){}
- employers={...cloudData.employers};
- Object.keys(defaults).forEach(k=>{
-  if(!employers[k])employers[k]=JSON.parse(JSON.stringify(defaults[k]));
-  else employers[k]={...defaults[k],...employers[k],presets:employers[k].presets||defaults[k].presets};
- });
- shifts=cloudData.shifts.filter(s=>s&&s.date&&s.wp);
- data={employers,shifts};
- try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
- renderAll();
+ isApplyingCloud=true;
+ try{
+  employers={...cloudData.employers};
+  Object.keys(defaults).forEach(k=>{
+   if(!employers[k])employers[k]=JSON.parse(JSON.stringify(defaults[k]));
+   else employers[k]={...defaults[k],...employers[k],presets:employers[k].presets||defaults[k].presets};
+  });
+  shifts=cloudData.shifts.filter(s=>s&&s.date&&s.wp);
+  data={employers,shifts};
+  try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
+  renderAll();
+ }finally{
+  isApplyingCloud=false;
+ }
  return true;
 }
 async function handleSignedInUser(user){
@@ -113,18 +127,20 @@ async function handleSignedInUser(user){
    .eq("user_id",user.id)
    .maybeSingle();
   if(error)throw error;
+
   if(row&&row.app_data){
    const restored=restoreCloudData(row.app_data);
    if(!restored)throw new Error("クラウドデータの形式を確認できませんでした");
    lastLoadedUserId=user.id;
    setSyncStatus("クラウドから読み込みました");
   }else{
-   lastLoadedUserId=user.id;
    setSyncStatus("初回データをクラウドに保存中…");
    await saveCloudNow(user.id);
+   lastLoadedUserId=user.id;
    setSyncStatus("クラウド同期済み");
   }
  }catch(error){
+  lastLoadedUserId=null;
   setSyncStatus("同期エラー："+(error.message||"通信に失敗しました"),true);
  }finally{
   loadingUserId=null;
@@ -132,16 +148,23 @@ async function handleSignedInUser(user){
 }
 async function saveCloudNow(userId){
  if(!userId||!currentUser||currentUser.id!==userId)return;
+
  const payload={
   user_id:userId,
+  shift_date:CLOUD_ROW.shift_date,
+  employer:CLOUD_ROW.employer,
+  start_time:CLOUD_ROW.start_time,
+  end_time:CLOUD_ROW.end_time,
   app_data:{
    employers:JSON.parse(JSON.stringify(employers)),
    shifts:JSON.parse(JSON.stringify(shifts))
   }
  };
+
  const {error}=await supabaseClient
   .from("shifts")
   .upsert(payload,{onConflict:"user_id"});
+
  if(error)throw error;
 }
 function scheduleCloudSave(){
@@ -159,7 +182,7 @@ function scheduleCloudSave(){
     await saveCloudNow(userId);
     if(revision===syncRevision)setSyncStatus("クラウド同期済み");
    }catch(error){
-    setSyncStatus("クラウド同期失敗。端末内には保存されています。",true);
+    setSyncStatus("クラウド同期失敗："+(error.message||"保存エラー")+"。端末内にはデータが保持されています。",true);
    }
   });
  },600);
@@ -179,8 +202,8 @@ async function manualSync(){
   setSyncStatus("クラウド同期済み");
   alert("クラウドへの保存が完了しました");
  }catch(error){
-  setSyncStatus("同期できませんでした。端末内のデータは保持されています。",true);
-  alert("同期に失敗しました。通信環境を確認してください。");
+  setSyncStatus("同期できませんでした："+(error.message||"保存エラー")+"。端末内のデータは保持されています。",true);
+  alert("同期に失敗しました。\n"+(error.message||"通信環境を確認してください。"));
  }
 }
 supabaseClient.auth.onAuthStateChange((event,session)=>{
