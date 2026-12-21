@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>マイシフト</title>
+<style>
+*{box-sizing:border-box}
+html{touch-action:manipulation}
+body{margin:0;background:#f2f7f4;color:#35443b;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;font-size:14px;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+button{cursor:pointer;font:inherit;touch-action:manipulation}
+input,select,label{touch-action:auto}
+input,select,textarea{
+ -webkit-user-select:text!important;
+ user-select:text!important;
+ -webkit-appearance:none;
+ appearance:none;
+ pointer-events:auto;
+}
+input:focus,select:focus,textarea:focus{
+ outline:none;
+ border-color:#91bda0;
+ box-shadow:0 0 0 2px rgba(145,189,160,.15);
+}
+main{padding:12px;max-width:700px;margin:auto}
+.page{display:none}.page.active{display:block}
+.panel{background:white;border-radius:15px;padding:13px;margin-bottom:12px;box-shadow:0 2px 8px rgba(75,115,88,.045);border:1px solid #e8f0ea}
+h3{font-size:14px;margin:0 0 12px;color:#405c49}
+.monthbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.monthbar button{border:0;background:#eaf3ed;color:#5c8769;border-radius:9px;padding:8px 14px;font-size:18px;font-weight:bold}
+.monthbar strong{font-size:18px;color:#405c49}
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(7,auto);gap:3px;width:100%;min-width:0}
+.calendar>*{min-width:0;max-width:100%}
+.dayname{width:100%;text-align:center;color:#8b9d90;font-size:10px;padding:3px 0;grid-row:1}
+.day{display:block;width:100%;min-width:0;min-height:49px;padding:3px 1px;background:#fff;border:1px solid #edf2ee;border-radius:8px;text-align:left;overflow:hidden;color:#405047;touch-action:manipulation}
+.day.empty{background:transparent;border:0}
+.day.selected{border:2px solid #82b696;background:#fff}
+.day.today{background:#fff}
+.daytop{display:flex;align-items:center;gap:2px;min-height:16px;white-space:nowrap}
+.daynum{font-size:11px;font-weight:bold;line-height:15px}
+.day-money{font-size:10px;line-height:15px}
+.dot{width:100%;font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.daily-summary{display:flex;align-items:center;gap:10px;min-width:0}
+.daily-total{flex:0 0 auto;min-width:82px}
+.daily-total-label{font-size:10px;color:#849589;margin-bottom:3px}
+.daily-total-value{font-size:19px;line-height:1.3;font-weight:bold;color:#476b52;white-space:nowrap;font-variant-numeric:tabular-nums}
+.daily-breakdown{flex:1;min-width:0;border-left:1px solid #e1ece4;padding-left:10px}
+.daily-breakdown-row{display:flex;align-items:center;gap:5px;min-width:0;font-size:11px;line-height:1.7}
+.daily-breakdown-info{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#607568}
+.daily-breakdown-pay{flex-shrink:0;font-weight:bold;color:#4d6854;white-space:nowrap}
+.daily-breakdown-delete{flex-shrink:0;border:0;background:#fff0ef;color:#c47770;border-radius:6px;padding:3px 7px;font-size:10px;line-height:1.5}
+.daily-empty{font-size:11px;color:#91a095}
+.summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+.summary-item{display:flex;flex-direction:column;justify-content:space-between;min-width:0;min-height:76px;padding:11px 9px;background:#f7faf8;border:1px solid #e7efe9;border-radius:11px;overflow:hidden}
+.summary-label{font-size:11px;line-height:1.5;color:#849589;overflow-wrap:anywhere}
+.summary-value{display:block;width:100%;margin-top:6px;font-size:17px;line-height:1.4;font-weight:bold;white-space:normal;overflow-wrap:anywhere;word-break:break-word;font-variant-numeric:tabular-nums;color:#405b49}
+input,select{font:inherit;border:1px solid #dce8df;border-radius:9px;padding:9px;background:white;max-width:100%;color:#35443b}
+.field{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+.field label{font-size:12px;color:#718477}
+.field input,.field select{width:55%}
+.primary{border:0;background:#78a889;color:white;border-radius:10px;padding:10px 15px;font-weight:bold}
+.secondary{border:1px solid #dce9df;background:#f8fbf9;color:#55745e;border-radius:9px;padding:9px 12px}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.employer-setting{padding:10px 0;border-bottom:1px solid #edf2ee}
+.employer-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.employer-detail{font-size:11px;color:#819086;margin-top:5px;line-height:1.7}
+.preset-setting{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.preset-chip{font-size:11px;background:#edf5ef;color:#65816c;border-radius:7px;padding:5px 8px}
+.hidden{display:none!important}
+.note{font-size:11px;color:#8b9b90;line-height:1.6}
+.month-buttons,.weekday-buttons{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.month-buttons button,.weekday-buttons button{border:1px solid #dce8df;background:white;color:#627a68;border-radius:8px;padding:7px 10px}
+.month-buttons button.on,.weekday-buttons button.on{background:#78a889;color:white;border-color:#78a889}
+.yearly-table-wrap{overflow-x:auto}
+.yearly-table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:11px}
+.yearly-table th,.yearly-table td{padding:9px 7px;border-bottom:1px solid #edf2ee;text-align:right}
+.yearly-table th{background:#f1f7f3;color:#718477;font-weight:600}
+.yearly-table th:first-child,.yearly-table td:first-child{text-align:center}
+.yearly-table tfoot td{font-weight:bold;background:#f5f9f6}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;background:rgba(255,255,255,.97);border-top:1px solid #e4ede6;padding:7px 3px calc(7px + env(safe-area-inset-bottom))}
+.bottom-nav button{flex:1;border:0;background:none;color:#9aa99e;font-size:10px;padding:5px 1px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.bottom-nav button .nav-icon{font-size:21px;line-height:1.2}
+.bottom-nav button.active{color:#659575;font-weight:bold}
+.bottom-nav button.active .nav-icon{transform:translateY(-1px)}
+.sheet-backdrop{position:fixed;inset:0;background:rgba(43,68,50,.25);z-index:29;opacity:0;visibility:hidden;transition:opacity .28s ease,visibility .28s}
+.sheet-backdrop.open{opacity:1;visibility:visible}
+.day-sheet{position:fixed;z-index:30;left:0;right:0;bottom:calc(65px + env(safe-area-inset-bottom));max-width:700px;margin:auto;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -5px 25px rgba(55,90,65,.12);max-height:76vh;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 22px;transform:translateY(calc(100% + 30px));visibility:hidden;transition:transform .34s cubic-bezier(.22,.8,.25,1),visibility .34s}
+.day-sheet.open{transform:translateY(0);visibility:visible}
+.sheet-handle-area{position:sticky;top:0;z-index:2;background:white;padding:10px 0 12px}
+.sheet-handle{width:38px;height:4px;border-radius:5px;background:#dce8df;margin:0 auto}
+.sheet-heading{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.sheet-date{font-size:16px;font-weight:bold;color:#405b49}
+.sheet-close{border:0;background:#edf4ef;color:#66816e;border-radius:50%;width:30px;height:30px;font-size:18px;line-height:1}
+.add-shift-button{width:100%;border:1px solid #dce9df;background:#f5faf6;color:#62816a;border-radius:11px;padding:12px;margin-top:4px;margin-bottom:12px;font-weight:bold}
+.add-shift-area{overflow:hidden;max-height:0;opacity:0;transition:max-height .3s ease,opacity .25s ease}
+.add-shift-area.open{max-height:1000px;opacity:1}
+.add-caption{font-size:11px;color:#8b9b90;margin:4px 0 8px}
+.preset-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.preset{border:1px solid #e2ebe4;background:#fff;border-radius:11px;padding:13px 6px;font-size:12px;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:48px;color:#506a57}
+.preset:active{background:#edf5ef}
+.preset-emoji{font-size:18px}
+.preset-time{white-space:nowrap}
+.paid-area{border-top:1px solid #edf2ee;padding-top:12px;margin-top:13px}
+.paid-title{font-size:11px;color:#829387;margin-bottom:8px}
+.paid-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.paidbtn{border-color:#e4dcbf;background:#fffaf0}
+.shiftline{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #edf2ee;font-size:12px;min-width:0}
+.shiftline span:first-child{flex-shrink:0}
+.shiftline span:nth-child(2){flex:1;min-width:0;white-space:nowrap}
+.shiftline b{margin-left:auto;flex-shrink:0;white-space:nowrap;color:#4d6854}
+.register-selectors{display:grid;grid-template-columns:1fr 1.5fr;gap:12px;align-items:start}
+.register-selector-title{font-size:12px;color:#718477;margin-bottom:7px}
+.register-year{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.register-year button,.year-stepper button{border:0;background:#eaf3ed;color:#5c8769;border-radius:8px;padding:7px 11px;font-size:18px;font-weight:bold}
+.register-year strong{font-size:15px;white-space:nowrap}
+.register-month-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.register-month-grid button{border:1px solid #dce8df;background:white;color:#627a68;border-radius:7px;padding:7px 1px;font-size:11px}
+.register-month-grid button.on{background:#78a889;color:white;border-color:#78a889}
+.register-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:12px}
+.register-weekdays button{border:1px solid #dce8df;background:white;color:#627a68;border-radius:8px;padding:8px 1px;font-size:11px}
+.register-weekdays button.on{background:#78a889;color:white;border-color:#78a889}
+.register-employers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:8px}
+.register-employers button{border:1px solid #dce8df;background:white;color:#627a68;border-radius:9px;padding:10px 4px;font-size:13px;min-width:0}
+.register-employers button.on{background:#edf5ef;border:2px solid #78a889;color:#4d7458;font-weight:bold}
+.register-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
+.register-presets button{border:1px solid #dce8df;background:white;color:#627a68;border-radius:9px;padding:10px 5px;font-size:11px;min-width:0}
+.register-presets button.on{background:#edf5ef;border:2px solid #78a889;color:#4d7458;font-weight:bold}
+.register-action{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.register-action button{padding:13px 8px;border-radius:10px;font-weight:bold}
+.register-action .add-action{border:0;background:#78a889;color:white}
+.register-action .delete-action{border:1px solid #e7d6d3;background:#fff7f6;color:#bd7770}
+.register-action button:active{opacity:.75}
+.year-stepper{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.year-stepper button{padding:7px 14px}
+.year-stepper strong{font-size:17px;color:#405c49}
+.paid-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px}
+.paid-table th,.paid-table td{padding:9px 3px;text-align:center;border-bottom:1px solid #edf2ee;white-space:nowrap}
+.paid-table th{color:#849589;font-weight:normal;background:#f7faf8}
+.paid-table th:first-child,.paid-table td:first-child{text-align:left;width:23%}
+.paid-table td{color:#405b49;font-weight:bold}
+.paid-table .paid-emoji{font-size:14px}
+.paid-next-date{font-size:9px;color:#8b9b90;font-weight:normal;display:block;margin-top:3px}
+
+/* ログイン画面：iPhoneで入力欄を確実にタップできるようにする */
+#authGate{
+ position:fixed;
+ inset:0;
+ min-height:100vh;
+ min-height:100dvh;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ padding:24px 16px;
+ z-index:9999;
+ pointer-events:auto;
+ background:#f2f7f4;
+ overflow-y:auto;
+ -webkit-overflow-scrolling:touch;
+}
+.auth-card{
+ width:100%;
+ max-width:390px;
+ background:white;
+ border:1px solid #e4eee6;
+ border-radius:18px;
+ padding:24px 20px;
+ box-shadow:0 5px 25px rgba(75,115,88,.08);
+ position:relative;
+ z-index:10000;
+ pointer-events:auto;
+}
+.auth-title{text-align:center;font-size:23px;font-weight:bold;color:#476b52;margin-bottom:7px}
+.auth-sub{text-align:center;font-size:12px;color:#8b9b90;margin-bottom:22px}
+.auth-field{margin:13px 0;position:relative}
+.auth-field label{display:block;font-size:12px;color:#718477;margin-bottom:6px;touch-action:auto}
+.auth-field input{
+ display:block;
+ position:relative;
+ z-index:10001;
+ width:100%;
+ min-height:46px;
+ padding:12px;
+ color:#35443b!important;
+ background:#fff!important;
+ -webkit-text-fill-color:#35443b!important;
+ caret-color:#476b52!important;
+ border:1px solid #dce8df;
+ border-radius:9px;
+ font-size:16px;
+ line-height:1.4;
+ opacity:1;
+ pointer-events:auto!important;
+ touch-action:auto!important;
+ -webkit-user-select:text!important;
+ user-select:text!important;
+}
+.auth-field input::placeholder{
+ color:#a0ada4;
+ -webkit-text-fill-color:#a0ada4;
+ opacity:1;
+}
+.auth-submit{width:100%;border:0;background:#78a889;color:white;border-radius:10px;padding:13px;font-weight:bold;margin-top:8px}
+.auth-submit:disabled{opacity:.6}
+.auth-message{font-size:12px;line-height:1.6;color:#718477;margin-top:13px;min-height:20px;text-align:center;overflow-wrap:anywhere}
+.auth-message.error{color:#bd7770}
+.sync-status{font-size:11px;color:#829387;line-height:1.6;margin-top:8px}
+@media(max-width:380px){
+ main{padding:9px}.panel{padding:10px}.calendar{gap:2px}.day{min-height:45px;padding:2px 1px}
+ .dayname{font-size:9px}.daynum{font-size:10px}.dot{font-size:11px}
+ .summary-grid{gap:7px}.summary-item{min-height:72px;padding:10px 8px}
+ .summary-value{font-size:15px}.yearly-table{font-size:10px}
+ .yearly-table th,.yearly-table td{padding:8px 5px}.preset{padding:11px 3px;font-size:11px}
+ .daily-summary{gap:7px}.daily-total{min-width:76px}.daily-total-value{font-size:17px}
+ .daily-breakdown{padding-left:7px}.daily-breakdown-row{font-size:10px;gap:3px}
+ .daily-breakdown-delete{padding:3px 5px;font-size:9px}
+ .register-selectors{grid-template-columns:1fr 1.4fr;gap:8px}
+ .register-month-grid{gap:3px}.register-month-grid button{font-size:10px;padding:7px 0}
+ .register-employers{gap:5px}.register-employers button{font-size:12px;padding:9px 2px}
+ .paid-table{font-size:10px}.paid-table th,.paid-table td{padding:8px 2px}
+}
+</style>
+</head>
+<body>
+
+<div id="authGate">
+ <div class="auth-card">
+  <div class="auth-title">📅 マイシフト</div>
+  <div class="auth-sub">メールアドレスとパスワードでログイン</div>
+  <form id="loginForm">
+   <div class="auth-field">
+    <label for="loginEmail">メールアドレス</label>
+    <input id="loginEmail" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email" placeholder="メールアドレス" required>
+   </div>
+   <div class="auth-field">
+    <label for="loginPassword">パスワード</label>
+    <input id="loginPassword" type="password" autocomplete="current-password" placeholder="パスワード" required>
+   </div>
+   <button class="auth-submit" id="loginButton" type="submit">ログイン</button>
+  </form>
+  <div id="authMessage" class="auth-message"></div>
+ </div>
+</div>
+
+<div id="appShell" class="hidden">
+<main>
+<section id="mine" class="page active">
+ <div class="panel">
+  <div class="monthbar">
+   <button onclick="changeMonth(-1)">‹</button>
+   <strong id="calendarTitle"></strong>
+   <button onclick="changeMonth(1)">›</button>
+  </div>
+  <div class="calendar" id="calendar"></div>
+ </div>
+ <div class="panel"><div id="dailySummary"></div></div>
+ <div class="panel">
+  <div class="summary-grid">
+   <div class="summary-item"><div class="summary-label">総労働時間</div><div class="summary-value" id="monthHours">0時間</div></div>
+   <div class="summary-item"><div class="summary-label">総支給（単発込み）</div><div class="summary-value" id="monthGross">¥0</div></div>
+   <div class="summary-item"><div class="summary-label">総支給（翌振込分）</div><div class="summary-value" id="monthDeposit">¥0</div></div>
+   <div class="summary-item"><div class="summary-label">手取り（翌振込分）</div><div class="summary-value" id="monthNet">¥0</div></div>
+  </div>
+ </div>
+</section>
+
+<section id="register" class="page">
+ <div class="panel">
+  <h3>シフト登録・削除</h3>
+  <div class="register-selectors">
+   <div>
+    <div class="register-selector-title">年</div>
+    <div class="register-year">
+     <button onclick="changeRegisterYear(-1)">‹</button>
+     <strong id="registerYearTitle"></strong>
+     <button onclick="changeRegisterYear(1)">›</button>
+    </div>
+   </div>
+   <div>
+    <div class="register-selector-title">月（複数選択可）</div>
+    <div class="register-month-grid" id="registerMonths"></div>
+   </div>
+  </div>
+  <div class="register-selector-title" style="margin-top:14px">曜日（複数選択可）</div>
+  <div class="register-weekdays" id="registerDays"></div>
+  <hr style="border:0;border-top:1px solid #edf2ee;margin:16px 0">
+  <div class="register-selector-title">勤務先</div>
+  <div class="register-employers" id="registerEmployers"></div>
+  <div id="registerPresetArea" class="hidden">
+   <div class="register-selector-title" style="margin-top:14px">勤務時間</div>
+   <div class="register-presets" id="registerPresets"></div>
+  </div>
+  <div class="register-action">
+   <button class="add-action" onclick="bulkAdd()">追加</button>
+   <button class="delete-action" onclick="bulkDelete()">削除</button>
+  </div>
+ </div>
+</section>
+
+<section id="summary" class="page">
+ <div class="panel">
+  <h3>給与計算</h3>
+  <div class="monthbar">
+   <button onclick="changeSalaryMonth(-1)">‹</button>
+   <strong id="salaryMonthTitle"></strong>
+   <button onclick="changeSalaryMonth(1)">›</button>
+  </div>
+  <input type="hidden" id="salaryMonth">
+  <div class="summary-grid">
+   <div class="summary-item"><div class="summary-label">総労働時間</div><div class="summary-value" id="salaryHours">0時間</div></div>
+   <div class="summary-item"><div class="summary-label">総支給（単発込み）</div><div class="summary-value" id="salaryGross">¥0</div></div>
+   <div class="summary-item"><div class="summary-label">総支給（翌振込分）</div><div class="summary-value" id="salaryDeposit">¥0</div></div>
+   <div class="summary-item"><div class="summary-label">手取り見込（84.2%）</div><div class="summary-value" id="salaryNet">¥0</div></div>
+  </div>
+  <div id="salaryDetails" style="margin-top:12px"></div>
+ </div>
+ <div class="panel">
+  <h3>年間集計</h3>
+  <div class="year-stepper">
+   <button onclick="changeSalaryYear(-1)">‹</button>
+   <strong id="salaryYearTitle"></strong>
+   <button onclick="changeSalaryYear(1)">›</button>
+  </div>
+  <select id="salaryYear" class="hidden"></select>
+  <div class="summary-grid">
+   <div class="summary-item"><div class="summary-label">年間労働時間</div><div class="summary-value" id="yearHours">0時間</div></div>
+   <div class="summary-item"><div class="summary-label">年収見込み</div><div class="summary-value" id="yearGross">¥0</div></div>
+  </div>
+ </div>
+ <div class="panel">
+  <h3>1〜12月の月別一覧</h3>
+  <div class="yearly-table-wrap">
+   <table class="yearly-table">
+    <thead><tr><th>月</th><th>実働時間</th><th>通常勤務日数</th><th>有給使用</th><th>有給給与見込</th><th>給与見込</th></tr></thead>
+    <tbody id="yearlySalaryBody"></tbody>
+    <tfoot id="yearlySalaryFoot"></tfoot>
+   </table>
+  </div>
+ </div>
+ <div class="panel"><h3>勤務先別集計</h3><div id="salaryEmployerMonthly"></div></div>
+ <div class="panel">
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:10px">
+   <h3 style="margin:0">有給管理</h3>
+   <div style="font-size:10px;color:#849589">付与　 使用　 残り　 次回</div>
+  </div>
+  <div id="paidSummary"></div>
+ </div>
+</section>
+
+<section id="settings" class="page">
+ <div class="panel">
+  <h3>アカウント・同期</h3>
+  <div id="accountEmail" class="employer-detail"></div>
+  <div id="syncStatus" class="sync-status">同期状態を確認中</div>
+  <div class="actions">
+   <button class="secondary" onclick="manualSync()">今すぐ同期</button>
+   <button class="secondary" onclick="logout()">ログアウト</button>
+  </div>
+ </div>
+ <div class="panel">
+  <h3>勤務先設定</h3>
+  <div id="settingsList"></div>
+  <div class="actions"><button class="secondary" onclick="toggleNewEmployer()">＋ 新しい勤務先を追加</button></div>
+  <div id="newEmployer" class="hidden">
+   <hr style="border:0;border-top:1px solid #edf2ee;margin:12px 0">
+   <div class="field"><label>表示する色・絵文字</label><input id="newEmoji" placeholder="例：🟡"></div>
+   <div class="field"><label>時給</label><input id="newRate" type="number"></div>
+   <div class="field"><label>交通費（1日）</label><input id="newTransport" type="number" value="0"></div>
+   <div class="field"><label>締め日（末日は31）</label><input id="newClosing" type="number" value="31"></div>
+   <div class="field"><label>給料日（即払いは0）</label><input id="newPayday" type="number" value="25"></div>
+   <div class="field"><label>入社日</label><input id="newHire" type="date"></div>
+   <div class="field"><label>週の所定勤務日数</label><input id="newDays" type="number" min="1" max="5" value="3"></div>
+   <div class="field"><label>有給1日あたりの時間</label><input id="newPaidHours" type="number" step="0.25" value="0"></div>
+   <div class="field"><label>即払い</label><input id="newInstant" type="checkbox"></div>
+   <button class="primary" onclick="createEmployer()">追加して保存</button>
+  </div>
+ </div>
+ <div class="panel">
+  <h3>データ管理</h3>
+  <div class="actions">
+   <button class="secondary" onclick="exportData()">バックアップを書き出す</button>
+   <label class="secondary">バックアップを読み込む<input type="file" accept="application/json" onchange="importData(event)" hidden></label>
+  </div>
+ </div>
+</section>
+</main>
+
+<div id="sheetBackdrop" class="sheet-backdrop" onclick="closeDaySheet()"></div>
+<div id="daySheet" class="day-sheet">
+ <div class="sheet-handle-area">
+  <div class="sheet-handle"></div>
+  <div class="sheet-heading">
+   <div class="sheet-date" id="selectedDate"></div>
+   <button class="sheet-close" onclick="closeDaySheet()">×</button>
+  </div>
+ </div>
+ <div id="dayStatus"></div>
+ <button class="add-shift-button" id="addShiftButton" onclick="toggleAddShift()">− シフト追加を閉じる</button>
+ <div id="addShiftArea" class="add-shift-area open"><div id="dayPresets"></div></div>
+</div>
+
+<nav class="bottom-nav">
+ <button class="active" data-page="mine"><span class="nav-icon">📅</span><span>マイシフト</span></button>
+ <button data-page="register"><span class="nav-icon">📝</span><span>シフト登録</span></button>
+ <button data-page="summary"><span class="nav-icon">💴</span><span>給与計算</span></button>
+ <button data-page="settings"><span class="nav-icon">⚙️</span><span>設定</span></button>
+</nav>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
+</body>
+</html>
