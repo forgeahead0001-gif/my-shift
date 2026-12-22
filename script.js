@@ -532,23 +532,78 @@ function selectDay(key){
   openDaySheet();
  }else closeDaySheet();
 }
+
+/* マイシフトの日別欄 */
 function renderDailySummary(){
  const list=shifts.filter(s=>s.date===selectedDate).filter(isValidPaidShift);
- const total=list.reduce((sum,s)=>sum+pay(s),0);
+ const totalPay=list.reduce((sum,s)=>sum+pay(s),0);
+
+ // 1日の合計労働時間（有給時間は含めない）
+ const totalHours=list.reduce((sum,s)=>sum+hours(s),0);
+
+ // 勤務先ごとに勤務時間・給与を集計
+ const employerDetails=employerGroups().map(g=>{
+  const arr=groupShifts(g,list).filter(isValidPaidShift);
+  if(!arr.length)return "";
+
+  const workArr=arr.filter(s=>!isPaidShift(s));
+  const paidArr=arr.filter(isPaidShift);
+
+  const workHours=workArr.reduce((sum,s)=>sum+hours(s),0);
+  const paidTime=paidArr.reduce((sum,s)=>sum+paidHours(s),0);
+  const employerPay=arr.reduce((sum,s)=>sum+pay(s),0);
+
+  const timeLabel=[
+   workHours>0?workHours.toFixed(1)+"時間":"",
+   paidTime>0?"有給 "+paidTime.toFixed(1)+"時間":""
+  ].filter(Boolean).join(" / ")||"勤務時間なし";
+
+  const shiftRows=arr.map(s=>{
+   const time=isPaidShift(s)
+    ?"有給 "+paidHours(s).toFixed(1)+"時間"
+    :s.start+"〜"+s.end+"（"+hours(s).toFixed(1)+"時間）";
+
+   return `<div class="daily-breakdown-row" style="padding-left:8px">
+    <span class="daily-breakdown-info">${escapeHTML(time)}</span>
+    <span class="daily-breakdown-pay">${yen(pay(s))}</span>
+    <button type="button" class="daily-breakdown-delete" onclick="removeShift('${s.id}')">削除</button>
+   </div>`;
+  }).join("");
+
+  return `<div style="padding:9px 0;border-bottom:1px solid #edf2ee">
+   <div class="daily-breakdown-row" style="font-size:12px">
+    <span>${g.w.emoji}</span>
+    <span class="daily-breakdown-info" style="font-weight:bold;color:#405b49">${escapeHTML(timeLabel)}</span>
+    <span class="daily-breakdown-pay">${yen(employerPay)}</span>
+   </div>
+   ${shiftRows}
+  </div>`;
+ }).join("");
+
  const events=eventsOnDate(selectedDate);
- const shiftDetails=list.length?list.map(s=>{
-  const time=isPaidShift(s)?"有給":s.start+"〜"+s.end;
-  return `<div class="daily-breakdown-row"><span>${emp(s.wp).emoji}</span><span class="daily-breakdown-info">${time}</span><span class="daily-breakdown-pay">${yen(pay(s))}</span><button type="button" class="daily-breakdown-delete" onclick="removeShift('${s.id}')">削除</button></div>`;
- }).join(""):'<span class="daily-empty">勤務なし</span>';
  const eventDetails=events.map(e=>`
-  <div class="daily-breakdown-row">
+  <div class="daily-breakdown-row" style="padding:5px 0">
    <span>⚪️</span>
-   <span class="daily-breakdown-info">${calendarEventTime(e)}　${escapeHTML(e.title)}</span>
+   <span class="daily-breakdown-info">${escapeHTML(calendarEventTime(e))}　${escapeHTML(e.title)}</span>
   </div>`).join("");
+
  document.getElementById("dailySummary").innerHTML=`
-  <div class="daily-summary">
-   <div class="daily-total"><div class="daily-total-label">日当合計</div><div class="daily-total-value">${yen(total)}</div></div>
-   <div class="daily-breakdown">${shiftDetails}${eventDetails}</div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+   <div style="padding-bottom:10px;border-bottom:1px solid #edf2ee">
+    <div class="daily-total-label">1日の合計労働時間</div>
+    <div class="daily-total-value">${totalHours.toFixed(1)}時間</div>
+   </div>
+
+   <div style="padding-bottom:10px;border-bottom:1px solid #edf2ee">
+    <div class="daily-total-label">1日の日当合計</div>
+    <div class="daily-total-value">${yen(totalPay)}</div>
+   </div>
+
+   <div>
+    <div class="daily-total-label" style="margin-bottom:5px">勤務先ごとの勤務時間・給与内訳</div>
+    ${employerDetails||'<div class="daily-empty">勤務なし</div>'}
+    ${eventDetails}
+   </div>
   </div>`;
 }
 function escapeHTML(value){
