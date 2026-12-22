@@ -572,9 +572,7 @@ function renderDailySummary(){
  document.getElementById("dailySummary").innerHTML=`
   <div class="daily-summary">
    <div class="daily-total">
-    <div class="daily-total-label">労働時間</div>
     <div class="daily-total-value">${totalHours.toFixed(1)}時間</div>
-    <div class="daily-total-label" style="margin-top:8px">日当合計</div>
     <div class="daily-total-value">${yen(totalPay)}</div>
    </div>
    <div class="daily-breakdown">
