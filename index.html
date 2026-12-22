@@ -24,6 +24,32 @@ input:focus,select:focus,textarea:focus{
 }
 main{padding:12px;max-width:700px;margin:auto}
 .page{display:none}.page.active{display:block}
+
+/* マイシフト・シフト登録の画面固定 */
+body:has(#mine.active),
+body:has(#register.active){
+ height:100vh;
+ height:100dvh;
+ overflow:hidden;
+}
+#appShell:has(#mine.active),
+#appShell:has(#register.active){
+ height:100%;
+ overflow:hidden;
+}
+#appShell:has(#mine.active) main,
+#appShell:has(#register.active) main{
+ height:calc(100% - 72px - env(safe-area-inset-bottom));
+ overflow:hidden;
+}
+#mine.active,
+#register.active{
+ height:100%;
+ overflow-y:auto;
+ overscroll-behavior:none;
+ -webkit-overflow-scrolling:touch;
+}
+
 .panel{background:white;border-radius:15px;padding:13px;margin-bottom:12px;box-shadow:0 2px 8px rgba(75,115,88,.045);border:1px solid #e8f0ea}
 h3{font-size:14px;margin:0 0 12px;color:#405c49}
 .monthbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
