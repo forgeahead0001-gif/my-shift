@@ -571,7 +571,7 @@ function renderDailySummary(){
 
  document.getElementById("dailySummary").innerHTML=`
   <div class="daily-summary">
-   <div class="daily-total">
+<div class="daily-total" style="text-align:center">
     <div class="daily-total-value">${totalHours.toFixed(1)}時間</div>
     <div class="daily-total-value">${yen(totalPay)}</div>
    </div>
