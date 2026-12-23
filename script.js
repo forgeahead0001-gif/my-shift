@@ -27,9 +27,23 @@ function setSyncStatus(message,isError=false){
  el.textContent=message;
  el.style.color=isError?"#bd7770":"#829387";
 }
+
+function updatePageScrollLock(){
+ const activePage=document.querySelector(".page.active");
+ const shouldLock=!!activePage&&
+  (activePage.id==="mine"||activePage.id==="register");
+
+ document.documentElement.classList.toggle("page-locked",shouldLock);
+ document.body.classList.toggle("page-locked",shouldLock);
+
+ if(shouldLock)window.scrollTo(0,0);
+}
+
 function showLogin(message="",isError=false){
  document.getElementById("appShell").classList.add("hidden");
  document.getElementById("authGate").classList.remove("hidden");
+ document.documentElement.classList.remove("page-locked");
+ document.body.classList.remove("page-locked");
  setAuthMessage(message,isError);
 }
 function showApp(user){
@@ -37,6 +51,7 @@ function showApp(user){
  document.getElementById("authGate").classList.add("hidden");
  document.getElementById("appShell").classList.remove("hidden");
  document.getElementById("accountEmail").textContent=user.email||"ログイン中";
+ updatePageScrollLock();
 }
 async function login(event){
  event.preventDefault();
@@ -368,15 +383,25 @@ function changeSalaryYear(n){
  renderYearlySalary();
 }
 function showPage(id){
- closeDaySheet();lastDayTapKey=null;lastDayTapTime=0;
- document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===id));
- document.querySelectorAll(".bottom-nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===id));
+ closeDaySheet();
+ lastDayTapKey=null;
+ lastDayTapTime=0;
+
+ document.querySelectorAll(".page").forEach(x=>{
+  x.classList.toggle("active",x.id===id);
+ });
+
+ document.querySelectorAll(".bottom-nav button").forEach(x=>{
+  x.classList.toggle("active",x.dataset.page===id);
+ });
+
+ updatePageScrollLock();
+
  if(id==="register")renderRegister();
  if(id==="settings")renderSettings();
  if(id==="summary")renderSalary();
 }
 document.querySelectorAll(".bottom-nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
-
 /* iPhoneカレンダー予定の受け取り */
 function normalizeCalendarEvent(item,index){
  if(!item||typeof item!=="object")return null;
