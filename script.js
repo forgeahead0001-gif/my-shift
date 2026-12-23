@@ -722,7 +722,7 @@ function renderSalary(){
   const totalPay=arr.reduce((a,s)=>a+pay(s),0);
   return `<div class="shiftline"><span>${g.w.emoji}</span><span>${arr.length}回　${totalHours.toFixed(1)}h</span><b>${yen(totalPay)}</b></div>`;
  }).join("")||"<p class='empty-summary'>この月の勤務データはありません。</p>";
- renderSalaryEmployerMonthly(list);renderPaidSummary();renderYearlySalary();
+ renderPaidSummary();renderYearlySalary();
 }
 function renderSalaryEmployerMonthly(list){
  document.getElementById("salaryEmployerMonthly").innerHTML=employerGroups().map(g=>{
@@ -782,14 +782,31 @@ function paidEntitlementInfo(w){
 function paidEntitlement(w){return paidEntitlementInfo(w).granted}
 function renderPaidSummary(){
  const groups=employerGroups().filter(g=>g.ids.some(isPaidEmployer));
- document.getElementById("paidSummary").innerHTML=groups.map(g=>{
+
+ const rows=groups.map(g=>{
   const eligibleIds=g.ids.filter(isPaidEmployer);
   const used=shifts.filter(s=>eligibleIds.includes(s.wp)&&isPaidShift(s)).length;
   const info=paidEntitlementInfo(g.w),remaining=Math.max(0,info.granted-used);
   const nextLabel=info.nextDate?info.next+"日":"—";
   const nextDateLabel=info.nextDate?`${info.nextDate.getFullYear()}/${info.nextDate.getMonth()+1}/${info.nextDate.getDate()}付与予定`:"";
-  return `<table class="paid-table"><tr><th>勤務先</th><th>付与</th><th>使用</th><th>残り</th><th>次回</th></tr><tr><td><span class="paid-emoji">${g.w.emoji}</span></td><td>${info.granted}日</td><td>${used}日</td><td>${remaining}日</td><td>${nextLabel}<span class="paid-next-date">${nextDateLabel}</span></td></tr></table>`;
- }).join("")||"<p class='note'>有給対象の勤務先なし</p>";
+
+  return `<tr>
+   <td><span class="paid-emoji">${g.w.emoji}</span></td>
+   <td>${info.granted}日</td>
+   <td>${used}日</td>
+   <td>${remaining}日</td>
+   <td>${nextLabel}<span class="paid-next-date">${nextDateLabel}</span></td>
+  </tr>`;
+ }).join("");
+
+ document.getElementById("paidSummary").innerHTML=rows
+  ?`<table class="paid-table">
+    <thead>
+     <tr><th>勤務先</th><th>付与</th><th>使用</th><th>残り</th><th>次回</th></tr>
+    </thead>
+    <tbody>${rows}</tbody>
+   </table>`
+  :"<p class='note'>有給対象の勤務先なし</p>";
 }
 function renderSettings(){
  document.getElementById("settingsList").innerHTML=employerGroups().map(g=>{
