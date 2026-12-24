@@ -1,3 +1,4 @@
+
 const SUPABASE_URL="https://zqifjvvmfmeibfufpcln.supabase.co";
 const SUPABASE_KEY="sb_publishable_ou-wjxtBZF8o73bVSg65vA_9sSCkiyF";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -528,13 +529,6 @@ function calendarEventTime(e){
  if(e.start)return e.start+"〜";
  return "時間未設定";
 }
-function clearCalendarEvents(){
- if(!confirm("取り込んだiPhoneカレンダー予定をすべて削除しますか？"))return;
- calendarEvents=[];
- saveCalendarEvents();
- renderAll();
- alert("iPhoneカレンダー予定を削除しました。");
-}
 function addCalendarImportControls(){
  const panel=document.querySelector("#settings .panel");
  if(!panel||document.getElementById("calendarImportPanel"))return;
@@ -543,54 +537,12 @@ function addCalendarImportControls(){
  box.className="panel";
  box.innerHTML=`
   <h3>iPhoneカレンダー連携</h3>
-  <div class="note">同期ボタンから、iPhoneカレンダーとマイシフトの予定を連携します。iPhoneカレンダーの予定は給与計算には含まれません。</div>
+  <div class="note">同期ボタンでiPhoneカレンダーとマイシフトの予定を連携します。iPhoneカレンダーの予定は給与計算には含まれません。</div>
   <div class="actions">
    <button class="primary" type="button" onclick="manualSync()">同期</button>
-   <button class="secondary" type="button" onclick="clearCalendarEvents()">取り込んだ予定を削除</button>
   </div>
   <div class="note" style="margin-top:9px">同期にはiPhoneのショートカット「${CALENDAR_SYNC_SHORTCUT}」を使用します。</div>`;
  panel.parentNode.insertBefore(box,panel.nextSibling);
-}
-
-/* シフトをiPhoneカレンダーに読み込めるICS形式で書き出す */
-function icsEscape(value){
- return String(value||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
-}
-function icsDateTime(date,time){
- return date.replaceAll("-","")+ "T"+time.replace(":","")+"00";
-}
-function exportShiftsToICS(){
- const list=shifts.filter(s=>!isPaidShift(s)&&s.date&&s.start&&s.end);
- if(!list.length){alert("書き出す勤務シフトがありません。");return}
- const stamp=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
- const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//MyShift//JP","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
- list.forEach(s=>{
-  let start=parseTime(s.start),end=parseTime(s.end);
-  if(!Number.isFinite(start)||!Number.isFinite(end))return;
-  let endDate=s.date;
-  if(end<=start){
-   const d=new Date(s.date+"T12:00:00");
-   d.setDate(d.getDate()+1);
-   endDate=localDateKey(d);
-  }
-  const title="[マイシフト] "+emp(s.wp).emoji+" 勤務";
-  lines.push("BEGIN:VEVENT");
-  lines.push("UID:myshift-"+icsEscape(s.id)+"@my-shift");
-  lines.push("DTSTAMP:"+stamp);
-  lines.push("DTSTART:"+icsDateTime(s.date,s.start));
-  lines.push("DTEND:"+icsDateTime(endDate,s.end));
-  lines.push("SUMMARY:"+icsEscape(title));
-  lines.push("DESCRIPTION:"+icsEscape("マイシフトから書き出した勤務予定"));
-  lines.push("END:VEVENT");
- });
- lines.push("END:VCALENDAR");
- const blob=new Blob([lines.join("\r\n")],{type:"text/calendar;charset=utf-8"});
- const url=URL.createObjectURL(blob);
- const a=document.createElement("a");
- a.href=url;a.download="my-shift-calendar.ics";
- document.body.appendChild(a);a.click();a.remove();
- setTimeout(()=>URL.revokeObjectURL(url),1500);
- alert("勤務シフトをカレンダー用ファイルに書き出しました。ファイルを開いてiPhoneカレンダーに追加してください。");
 }
 
 function renderCalendar(){
@@ -631,19 +583,13 @@ function renderDailySummary(){
   .filter(s=>s.date===selectedDate)
   .filter(isValidPaidShift);
 
- // 1日の合計労働時間（有給時間は含めない）
  const totalHours=list.reduce((sum,s)=>sum+hours(s),0);
-
- // 1日の日当合計
  const totalPay=list.reduce((sum,s)=>sum+pay(s),0);
-
  const events=eventsOnDate(selectedDate);
 
- // 勤務先ごとの勤務時間・給与内訳
  const shiftDetails=list.length
   ?list.map(s=>{
     const time=isPaidShift(s)?"有給":s.start+"〜"+s.end;
-
     return `
      <div class="daily-breakdown-row">
       <span>${emp(s.wp).emoji}</span>
@@ -664,7 +610,7 @@ function renderDailySummary(){
 
  document.getElementById("dailySummary").innerHTML=`
   <div class="daily-summary">
-<div class="daily-total" style="text-align:center">
+   <div class="daily-total" style="text-align:center">
     <div class="daily-total-value">${totalHours.toFixed(1)}時間</div>
     <div class="daily-total-value">${yen(totalPay)}</div>
    </div>
