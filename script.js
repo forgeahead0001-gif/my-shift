@@ -39,7 +39,6 @@ function updatePageScrollLock(){
 
  if(shouldLock)window.scrollTo(0,0);
 }
-
 function showLogin(message="",isError=false){
  document.getElementById("appShell").classList.add("hidden");
  document.getElementById("authGate").classList.remove("hidden");
@@ -345,6 +344,67 @@ function parseTime(t){
  if(typeof t!=="string"||!t.includes(":"))return NaN;
  let [h,m]=t.split(":").map(Number);
  return h*60+m;
+}
+
+/* カレンダー用：勤務先ごとの色付き小さな丸 */
+function employerDotColor(wp){
+ const emoji=String(emp(wp).emoji||"");
+ const colors={
+  "🟣":"#9b75d1",
+  "🩷":"#e98bb5",
+  "🩵":"#72b9d2",
+  "🟢":"#70ad83",
+  "🔴":"#d97878",
+  "⚫️":"#687078",
+  "⚫":"#687078",
+  "🟡":"#e4bd58",
+  "🟠":"#e69a55",
+  "🔵":"#6e9bd2",
+  "🟤":"#a98265",
+  "⚪":"#aab5ad"
+ };
+ return colors[emoji]||"#8b9b90";
+}
+function employerDotHTML(wp){
+ return `<span class="employer-calendar-dot" style="color:${employerDotColor(wp)}">●</span>`;
+}
+
+/* カレンダーの丸と給料日の背景 */
+function installCalendarAppearance(){
+ if(document.getElementById("calendarAppearanceStyle"))return;
+
+ const style=document.createElement("style");
+ style.id="calendarAppearanceStyle";
+ style.textContent=`
+  .day .dot{
+   display:flex;
+   align-items:center;
+   gap:3px;
+   min-height:13px;
+   padding-left:2px;
+   font-size:8px;
+   line-height:1;
+   white-space:nowrap;
+   overflow:hidden;
+  }
+  .employer-calendar-dot{
+   display:inline-block;
+   flex:0 0 auto;
+   font-size:8px;
+   line-height:1;
+  }
+  .day.payday{
+   background:#fff9df;
+  }
+  .day.payday.today{
+   background:#fff9df;
+  }
+  .day.payday.selected{
+   background:#fff9df;
+   border:2px solid #82b696;
+  }
+ `;
+ document.head.appendChild(style);
 }
 
 /* 日本の祝日を計算 */
@@ -767,9 +827,11 @@ function renderCalendar(){
     ?'<span class="day-money">💰</span>'
     :"";
 
-  const emojis=[...new Set(list.map(s=>emp(s.wp).emoji))].join("");
-  const eventDots=eventsOnDate(key).map(()=> "⚪").join("");
-  html+=`<button type="button" class="day ${selectedDate===key?"selected":""} ${today===key?"today":""}" style="grid-column:${col};grid-row:${row}" onclick="selectDay('${key}')"><div class="daytop" style="display:flex;align-items:center;gap:3px;min-width:0"><span class="daynum">${day}</span>${dayMarker}</div><div class="dot">${emojis}${eventDots}</div></button>`;
+  const dotItems=[...new Set(list.map(s=>s.wp))]
+   .map(wp=>employerDotHTML(wp)).join("");
+  const eventDots=eventsOnDate(key).map(()=>'<span style="color:#aab5ad;font-size:8px">●</span>').join("");
+
+  html+=`<button type="button" class="day ${selectedDate===key?"selected":""} ${today===key?"today":""} ${hasPayday?"payday":""}" style="grid-column:${col};grid-row:${row}" onclick="selectDay('${key}')"><div class="daytop" style="display:flex;align-items:center;gap:3px;min-width:0"><span class="daynum">${day}</span>${dayMarker}</div><div class="dot">${dotItems}${eventDots}</div></button>`;
  }
  document.getElementById("calendar").innerHTML=html;
  renderDayPanel();
@@ -789,6 +851,7 @@ function selectDay(key){
   openDaySheet();
  }else closeDaySheet();
 }
+
 /* マイシフトの日別欄 */
 function renderDailySummary(){
  const list=shifts
@@ -1262,6 +1325,7 @@ function importData(e){
  r.readAsText(f);
 }
 function renderAll(){
+ installCalendarAppearance();
  renderCalendar();renderMonthTotals();renderRegister();renderSalary();renderSettings();
 }
 
