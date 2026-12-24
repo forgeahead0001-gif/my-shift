@@ -1,10 +1,10 @@
-
 const SUPABASE_URL="https://zqifjvvmfmeibfufpcln.supabase.co";
 const SUPABASE_KEY="sb_publishable_ou-wjxtBZF8o73bVSg65vA_9sSCkiyF";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 const KEY="myShiftData_v1";
 const CALENDAR_KEY="myShiftCalendarEvents_v1";
+const CALENDAR_SYNC_SHORTCUT="マイシフト同期";
 const NO_PAID_IDS=["wp_wakashachiya","wp_torisan"];
 const CLOUD_ROW={shift_date:"2000-01-01",employer:"__APP_DATA__",start_time:"00:00",end_time:"00:00"};
 
@@ -134,6 +134,7 @@ async function handleSignedInUser(user){
    lastLoadedUserId=user.id;
    setSyncStatus("クラウド同期済み");
   }
+  await refreshCalendarEventsFromCloud(false);
  }catch(error){
   lastLoadedUserId=null;
   setSyncStatus("同期エラー："+(error.message||"通信に失敗しました"),true);
@@ -179,18 +180,83 @@ async function flushCloudSave(){
  syncQueue=syncQueue.then(()=>saveCloudNow(userId));
  return syncQueue;
 }
-async function manualSync(){
- if(!currentUser){alert("ログインしてください");return}
- setSyncStatus("同期中…");
+
+/* Supabaseに取り込まれたiPhoneカレンダー予定を取得 */
+async function refreshCalendarEventsFromCloud(showStatus=true){
+ if(!currentUser)return false;
  try{
-  await flushCloudSave();
-  setSyncStatus("クラウド同期済み");
-  alert("クラウドへの保存が完了しました");
+  const {data:rows,error}=await supabaseClient
+   .from("calendar_events")
+   .select("event_id,event_date,title,start_time,end_time,all_day")
+   .eq("user_id",currentUser.id);
+
+  if(error)throw error;
+
+  calendarEvents=(rows||[]).map((item,index)=>{
+   const date=String(item.event_date||"").slice(0,10);
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
+
+   const allDay=!!item.all_day;
+   const start=String(item.start_time||"").slice(0,5);
+   const end=String(item.end_time||"").slice(0,5);
+
+   return {
+    id:String(item.event_id||("iphone_"+date+"_"+index)),
+    date,
+    title:String(item.title||"予定"),
+    start:allDay?"終日":start,
+    end:allDay?"":end,
+    allDay
+   };
+  }).filter(Boolean);
+
+  saveCalendarEvents();
+  renderCalendar();
+
+  if(showStatus)setSyncStatus("iPhoneカレンダーの予定を更新しました");
+  return true;
  }catch(error){
-  setSyncStatus("同期できませんでした："+(error.message||"保存エラー")+"。端末内のデータは保持されています。",true);
-  alert("同期に失敗しました。\n"+(error.message||"通信環境を確認してください。"));
+  if(showStatus)setSyncStatus("カレンダー予定の取得に失敗しました："+(error.message||"通信エラー"),true);
+  return false;
  }
 }
+
+/* アプリとiPhoneカレンダーの同期を開始 */
+async function manualSync(){
+ if(!currentUser){
+  alert("ログインしてください");
+  return;
+ }
+
+ setSyncStatus("同期の準備中…");
+
+ try{
+  await flushCloudSave();
+
+  setSyncStatus("iPhoneカレンダーとの同期を開始します");
+
+  const shortcutURL="shortcuts://run-shortcut?name="+encodeURIComponent(CALENDAR_SYNC_SHORTCUT);
+  window.location.href=shortcutURL;
+ }catch(error){
+  setSyncStatus("同期を開始できませんでした："+(error.message||"保存エラー"),true);
+  alert("同期の準備に失敗しました。\n"+(error.message||"通信環境を確認してください。"));
+ }
+}
+
+/* ショートカットから戻ったときに最新の予定を読み込む */
+let calendarRefreshTimer=null;
+function scheduleCalendarRefresh(){
+ if(!currentUser)return;
+ clearTimeout(calendarRefreshTimer);
+ calendarRefreshTimer=setTimeout(()=>{
+  refreshCalendarEventsFromCloud(true);
+ },700);
+}
+window.addEventListener("focus",scheduleCalendarRefresh);
+document.addEventListener("visibilitychange",()=>{
+ if(!document.hidden)scheduleCalendarRefresh();
+});
+
 supabaseClient.auth.onAuthStateChange((event,session)=>{
  if(session?.user)setTimeout(()=>handleSignedInUser(session.user),0);
  else if(event==="SIGNED_OUT"){
@@ -403,6 +469,7 @@ function showPage(id){
  if(id==="summary")renderSalary();
 }
 document.querySelectorAll(".bottom-nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+
 /* iPhoneカレンダー予定の受け取り */
 function normalizeCalendarEvent(item,index){
  if(!item||typeof item!=="object")return null;
@@ -476,12 +543,12 @@ function addCalendarImportControls(){
  box.className="panel";
  box.innerHTML=`
   <h3>iPhoneカレンダー連携</h3>
-  <div class="note">取り込み済み：<b id="iphoneCalendarCount">${calendarEvents.length}件</b><br>iPhoneのショートカットから予定を受け取ると、マイシフトのカレンダーに⚪️で表示します。予定はこのiPhone内だけに保存し、給与計算には含めません。</div>
+  <div class="note">同期ボタンから、iPhoneカレンダーとマイシフトの予定を連携します。iPhoneカレンダーの予定は給与計算には含まれません。</div>
   <div class="actions">
+   <button class="primary" type="button" onclick="manualSync()">同期</button>
    <button class="secondary" type="button" onclick="clearCalendarEvents()">取り込んだ予定を削除</button>
-   <button class="secondary" type="button" onclick="exportShiftsToICS()">シフトをカレンダー用に書き出す</button>
   </div>
-  <div class="note" style="margin-top:9px">予定データの受け取り形式：URLの calendarData に、予定のJSON配列をURLエンコードして渡します。</div>`;
+  <div class="note" style="margin-top:9px">同期にはiPhoneのショートカット「${CALENDAR_SYNC_SHORTCUT}」を使用します。</div>`;
  panel.parentNode.insertBefore(box,panel.nextSibling);
 }
 
