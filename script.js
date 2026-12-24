@@ -382,10 +382,6 @@ function getJapaneseHolidays(year){
   add(10,10,"体育の日");
  }
 
- if(year>=2016){
-  add(8,11,"山の日");
- }
-
  if(year===2020){
   holidays.delete(dateKey(year,7,nthMonday(7,3)));
   holidays.delete(dateKey(year,10,nthMonday(10,2)));
@@ -474,20 +470,30 @@ function getJapaneseHolidayName(date){
  return getJapaneseHolidays(year).get(date)||"";
 }
 
-/* 給料日が祝日の場合は全勤務先共通で前倒し */
+/* 給料日が土日祝の場合は全勤務先共通で直前の平日に前倒し */
 function adjustedPaydayDate(year,month,payday){
  if(!payday||Number(payday)<=0)return null;
+
  const lastDay=new Date(year,month,0).getDate();
  let day=Math.min(Number(payday),lastDay);
  let date=dateKey(year,month,day);
 
- while(getJapaneseHolidayName(date)){
+ while(true){
+  const [y,m,d]=date.split("-").map(Number);
+  const weekday=new Date(y,m-1,d).getDay();
+  const isWeekend=weekday===0||weekday===6;
+  const isHoliday=!!getJapaneseHolidayName(date);
+
+  if(!isWeekend&&!isHoliday)break;
+
   day--;
   if(day<1)return null;
   date=dateKey(year,month,day);
  }
  return date;
 }
+
+/* 勤務月の翌月に実際に振り込まれる日 */
 function getPaydayDateForWorkMonth(year,month,w){
  const payday=Number(w?.payday||0);
  if(!payday)return null;
@@ -711,17 +717,31 @@ function addCalendarImportControls(){
  panel.parentNode.insertBefore(box,panel.nextSibling);
 }
 
-/* 指定月に支払日がある固定給勤務先を取得 */
+/* 指定月に実際の振込日がある固定給勤務先を取得 */
 function paydayEmployersInMonth(year,month){
+ const previousMonth=new Date(year,month-2,1);
+ const workYear=previousMonth.getFullYear();
+ const workMonth=previousMonth.getMonth()+1;
+ const workKey=dateKey(workYear,workMonth,1).slice(0,7);
+ const workList=shiftsInMonth(workKey);
  const result=[];
+
  employerGroups().forEach(g=>{
-  if(isInstantShift({wp:g.key}))return;
-  const payday=Number(g.w.payday||0);
-  if(!payday)return;
-  const date=adjustedPaydayDate(year,month,payday);
-  if(date)result.push({date,key:g.key,group:g});
+  if(g.w.instant||Number(g.w.payday||0)<=0)return;
+
+  const arr=groupShifts(g,workList).filter(isValidPaidShift);
+  if(!arr.length)return;
+
+  const amount=arr.reduce((sum,s)=>sum+pay(s),0);
+  if(amount<=0)return;
+
+  const date=getPaydayDateForWorkMonth(workYear,workMonth,g.w);
+  if(!date)return;
+
+  result.push({date,key:g.key,group:g,amount});
  });
- return result;
+
+ return result.sort((a,b)=>a.date.localeCompare(b.date));
 }
 
 function renderCalendar(){
@@ -736,7 +756,7 @@ function renderCalendar(){
   if(day<1||day>last){html+=`<div class="day empty" aria-hidden="true" style="grid-column:${col};grid-row:${row}"></div>`;continue}
   const key=dateKey(y,m,day),list=shifts.filter(s=>s.date===key);
 
-  /* 祝日名を最優先。祝日でない日は単発勤務・固定給の給料日に💰 */
+  /* 祝日名を最優先。祝日でない日は単発勤務日・実際の固定給振込日に💰 */
   const holidayName=getJapaneseHolidayName(key);
   const hasInstant=list.some(s=>isInstantShift(s));
   const hasPayday=paydayDates.has(key);
@@ -850,6 +870,61 @@ function monthNumbers(list){
   return a+pay(s)*rate;
  },0);
  return {h,gross,deposit,net};
+}
+
+/* 給与画面の総支給・手取りの直下に実際の振込日順で内訳を表示 */
+function ensureSalaryPaydayDetails(){
+ let el=document.getElementById("salaryPaydayDetails");
+ if(el)return el;
+
+ const salaryNet=document.getElementById("salaryNet");
+ if(!salaryNet)return null;
+
+ el=document.createElement("div");
+ el.id="salaryPaydayDetails";
+ el.className="salary-payday-details";
+ el.style.marginTop="8px";
+ el.style.width="100%";
+ salaryNet.insertAdjacentElement("afterend",el);
+ return el;
+}
+function renderSalaryPaydayDetails(year,month,list){
+ const el=ensureSalaryPaydayDetails();
+ if(!el)return;
+
+ const entries=[];
+
+ employerGroups().forEach(g=>{
+  if(g.w.instant||Number(g.w.payday||0)<=0)return;
+
+  const arr=groupShifts(g,list).filter(isValidPaidShift);
+  if(!arr.length)return;
+
+  const gross=arr.reduce((sum,s)=>sum+pay(s),0);
+  if(gross<=0)return;
+
+  const date=getPaydayDateForWorkMonth(year,month,g.w);
+  if(!date)return;
+
+  const netRate=g.ids.includes("wp_sbs")?0.842:1;
+  const net=Math.round(gross*netRate);
+
+  entries.push({
+   date,
+   emoji:g.w.emoji||"⚪",
+   amount:net
+  });
+ });
+
+ entries.sort((a,b)=>a.date.localeCompare(b.date));
+
+ el.innerHTML=entries.length
+  ?`<div class="note" style="margin-bottom:5px">勤務先別 振込予定（手取り）</div>`+
+   entries.map(item=>{
+    const day=Number(item.date.slice(8,10));
+    return `<div class="shiftline"><span>${escapeHTML(item.emoji)}</span><span>${day}日</span><b>${yen(item.amount)}</b></div>`;
+   }).join("")
+  :`<div class="note">固定給の振込予定はありません。</div>`;
 }
 
 /* マイシフト画面の日別欄の下に勤務先別の月間内訳を表示 */
@@ -992,6 +1067,8 @@ function renderSalary(){
  document.getElementById("salaryGross").textContent=yen(totals.gross);
  document.getElementById("salaryDeposit").textContent=yen(totals.deposit);
  document.getElementById("salaryNet").textContent=yen(totals.net);
+
+ renderSalaryPaydayDetails(salaryYearNum,salaryMonthNum,list);
 
  document.getElementById("salaryDetails").innerHTML=employerGroups().map(g=>{
   const arr=groupShifts(g,list).filter(isValidPaidShift);
