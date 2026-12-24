@@ -342,6 +342,145 @@ function parseTime(t){
  let [h,m]=t.split(":").map(Number);
  return h*60+m;
 }
+
+/* 日本の祝日を計算 */
+function getJapaneseHolidays(year){
+ const holidays=new Map();
+
+ function add(month,day,name){
+  holidays.set(dateKey(year,month,day),name);
+ }
+ function nthMonday(month,n){
+  const first=new Date(year,month-1,1).getDay();
+  return 1+((8-first)%7)+(n-1)*7;
+ }
+
+ add(1,1,"元日");
+ add(2,11,"建国記念の日");
+ if(year>=2020)add(2,23,"天皇誕生日");
+ add(4,29,"昭和の日");
+ add(5,3,"憲法記念日");
+ add(5,4,"みどりの日");
+ add(5,5,"こどもの日");
+ if(year>=2016)add(8,11,"山の日");
+ add(11,3,"文化の日");
+ add(11,23,"勤労感謝の日");
+
+ if(year>=2000){
+  add(1,nthMonday(1,2),"成人の日");
+  add(7,nthMonday(7,3),"海の日");
+  add(9,nthMonday(9,3),"敬老の日");
+  add(10,nthMonday(10,2),"スポーツの日");
+ }else{
+  add(1,15,"成人の日");
+  add(7,20,"海の日");
+  add(9,15,"敬老の日");
+  add(10,10,"体育の日");
+ }
+
+ if(year>=2016){
+  add(8,11,"山の日");
+ }
+
+ if(year===2020){
+  holidays.delete(dateKey(year,7,nthMonday(7,3)));
+  holidays.delete(dateKey(year,10,nthMonday(10,2)));
+  holidays.delete(dateKey(year,8,11));
+  add(7,23,"海の日");
+  add(7,24,"スポーツの日");
+  add(8,10,"山の日");
+ }
+ if(year===2021){
+  holidays.delete(dateKey(year,7,nthMonday(7,3)));
+  holidays.delete(dateKey(year,10,nthMonday(10,2)));
+  holidays.delete(dateKey(year,8,11));
+  add(7,22,"海の日");
+  add(7,23,"スポーツの日");
+  add(8,8,"山の日");
+ }
+
+ if(year>=1980&&year<=2099){
+  const spring=Math.floor(20.8431+0.242194*(year-1980)-Math.floor((year-1980)/4));
+  const autumn=Math.floor(23.2488+0.242194*(year-1980)-Math.floor((year-1980)/4));
+  add(3,spring,"春分の日");
+  add(9,autumn,"秋分の日");
+ }
+
+ if(year===2019){
+  add(4,30,"国民の休日");
+  add(5,1,"天皇の即位の日");
+  add(5,2,"国民の休日");
+  add(10,22,"即位礼正殿の儀");
+ }
+
+ /* 日曜日と祝日が重なった場合の振替休日 */
+ const originalHolidays=[...holidays.entries()];
+ originalHolidays.forEach(([key,name])=>{
+  const [y,m,d]=key.split("-").map(Number);
+  if(new Date(y,m-1,d).getDay()!==0)return;
+
+  let substitute=new Date(y,m-1,d+1);
+  while(true){
+   const substituteKey=localDateKey(substitute);
+   if(!holidays.has(substituteKey)){
+    holidays.set(substituteKey,"振替休日");
+    break;
+   }
+   substitute.setDate(substitute.getDate()+1);
+  }
+ });
+
+ /* 祝日と祝日に挟まれた平日は国民の休日 */
+ if(year>=1986){
+  const last=new Date(year,11,31).getDate();
+  for(let day=2;day<last;day++){
+   const key=dateKey(year,12,day);
+   if(holidays.has(key))continue;
+
+   const before=dateKey(year,12,day-1);
+   const after=dateKey(year,12,day+1);
+   if(holidays.has(before)&&holidays.has(after)){
+    holidays.set(key,"国民の休日");
+   }
+  }
+
+  for(let month=1;month<=11;month++){
+   const lastDay=new Date(year,month,0).getDate();
+   for(let day=1;day<=lastDay;day++){
+    const key=dateKey(year,month,day);
+    if(holidays.has(key))continue;
+
+    const current=new Date(year,month-1,day);
+    if(current.getDay()===0||current.getDay()===6)continue;
+
+    const before=new Date(year,month-1,day-1);
+    const after=new Date(year,month-1,day+1);
+    if(holidays.has(localDateKey(before))&&holidays.has(localDateKey(after))){
+     holidays.set(key,"国民の休日");
+    }
+   }
+  }
+ }
+
+ return holidays;
+}
+function getJapaneseHolidayName(date){
+ const year=Number(String(date).slice(0,4));
+ if(!year)return "";
+ return getJapaneseHolidays(year).get(date)||"";
+}
+
+/* iPhoneカレンダーに入っている祝日イベントは表示しない */
+function isJapaneseHolidayEvent(event){
+ const holidayName=getJapaneseHolidayName(event.date);
+ if(!holidayName)return false;
+
+ const title=String(event.title||"").replace(/\s/g,"").replace(/　/g,"");
+ const name=holidayName.replace(/\s/g,"");
+
+ return title===name||title.includes(name)||name.includes(title);
+}
+
 function employerSignature(w){
  return JSON.stringify({emoji:w.emoji||"",rate:Number(w.rate||0),transport:Number(w.transport||0),payday:Number(w.payday||0),closing:Number(w.closing||31),instant:!!w.instant,paidHours:Number(w.paidHours||0),hire:w.hire||"",resignationDate:w.resignationDate||"",days:Number(w.days||0),presets:(w.presets||[]).map(p=>[p[0],p[1]])});
 }
@@ -524,7 +663,9 @@ function importCalendarEventsFromURL(){
   return false;
  }
 }
-function eventsOnDate(date){return calendarEvents.filter(e=>e.date===date)}
+function eventsOnDate(date){
+ return calendarEvents.filter(e=>e.date===date&&!isJapaneseHolidayEvent(e));
+}
 function calendarEventTime(e){
  if(e.allDay||e.start==="終日")return "終日";
  if(e.start&&e.end)return e.start+"〜"+e.end;
@@ -557,16 +698,23 @@ function renderCalendar(){
   if(day<1||day>last){html+=`<div class="day empty" aria-hidden="true" style="grid-column:${col};grid-row:${row}"></div>`;continue}
   const key=dateKey(y,m,day),list=shifts.filter(s=>s.date===key);
 
-  /* 即払い勤務の日は日付の横に💵を表示 */
+  /* 祝日名を表示。祝日と単発勤務が重なる日は祝日名を優先 */
+  const holidayName=getJapaneseHolidayName(key);
   const hasInstant=list.some(s=>
    !isPaidShift(s)&&(
     NO_PAID_IDS.includes(s.wp)||emp(s.wp).instant===true
    )
   );
 
+  const dayMarker=holidayName
+   ?`<span class="day-holiday" style="font-size:8px;line-height:1.2;color:#c77b76;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;text-align:left">${escapeHTML(holidayName)}</span>`
+   :hasInstant
+    ?'<span class="day-money">💵</span>'
+    :"";
+
   const emojis=[...new Set(list.map(s=>emp(s.wp).emoji))].join("");
   const eventDots=eventsOnDate(key).map(()=> "⚪").join("");
-  html+=`<button type="button" class="day ${selectedDate===key?"selected":""} ${today===key?"today":""}" style="grid-column:${col};grid-row:${row}" onclick="selectDay('${key}')"><div class="daytop"><span class="daynum">${day}</span>${hasInstant?'<span class="day-money">💵</span>':""}</div><div class="dot">${emojis}${eventDots}</div></button>`;
+  html+=`<button type="button" class="day ${selectedDate===key?"selected":""} ${today===key?"today":""}" style="grid-column:${col};grid-row:${row}" onclick="selectDay('${key}')"><div class="daytop" style="display:flex;align-items:center;gap:3px;min-width:0"><span class="daynum">${day}</span>${dayMarker}</div><div class="dot">${emojis}${eventDots}</div></button>`;
  }
  document.getElementById("calendar").innerHTML=html;
  renderDayPanel();
