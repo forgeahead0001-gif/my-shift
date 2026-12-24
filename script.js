@@ -318,7 +318,7 @@ let lastDayTapTime=0;
 const DOUBLE_TAP_INTERVAL=400;
 let registerYear=new Date().getFullYear();
 let registerMonthSet=new Set([new Date().getMonth()+1]);
-let registerDaySet=new Set([0,1,2,3,4,5,6]);
+let registerDaySet=new Set();
 let registerEmployer="";
 let registerPreset="";
 
