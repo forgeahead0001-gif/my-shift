@@ -70,26 +70,29 @@ function yen(n){return "¥"+Math.round(n||0).toLocaleString("ja-JP")}
 function dateKey(y,m,d){return y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0")}
 function parseTime(t){if(typeof t!=="string"||!t.includes(":"))return NaN;let [h,m]=t.split(":").map(Number);return h*60+m}
 
-/* アプリ内すべての勤務先マークを色付きの小さな丸に統一 */
+/* アプリ内すべての勤務先マークを少し大きめの●に統一 */
 function employerDotColor(wp){
  const emoji=String(emp(wp).emoji||"");
  const colors={"🟣":"#9b75d1","🩷":"#e98bb5","🩵":"#72b9d2","🟢":"#70ad83","🔴":"#d97878","⚫️":"#687078","⚫":"#687078","🟡":"#e4bd58","🟠":"#e69a55","🔵":"#6e9bd2","🟤":"#a98265","⚪":"#aab5ad"};
  return colors[emoji]||"#8b9b90";
 }
-function employerDotHTML(wp){return `<span class="employer-dot" style="background:${employerDotColor(wp)}"></span>`}
+function employerDotHTML(wp){return `<span class="employer-dot" style="color:${employerDotColor(wp)}">●</span>`}
 function installCalendarAppearance(){
  if(document.getElementById("calendarAppearanceStyle"))return;
  const style=document.createElement("style");style.id="calendarAppearanceStyle";
  style.textContent=`
-  .employer-dot{display:inline-block;width:7px;height:7px;min-width:7px;border-radius:50%;vertical-align:middle;flex:0 0 7px}
+  .employer-dot{display:inline-block;font-size:14px;line-height:1;vertical-align:middle;flex:0 0 auto}
   .day .dot{display:flex;align-items:center;gap:3px;min-height:13px;padding-left:2px;white-space:nowrap;overflow:hidden}
   .day-money{font-size:11px;line-height:1}
   .day.payday,.day.instant-day{background:#fff9df!important}
   .day.payday.today,.day.instant-day.today{background:#fff9df!important}
   .day.payday.selected,.day.instant-day.selected{background:#fff2bd!important;border:2px solid #82b696}
-  .employer-setting .employer-head .employer-dot{width:9px;height:9px;min-width:9px;flex-basis:9px}
-  .preset-emoji .employer-dot,.paid-emoji .employer-dot{width:8px;height:8px;min-width:8px;flex-basis:8px}
+  .employer-setting .employer-head .employer-dot{font-size:16px}
+  .preset-emoji .employer-dot,.paid-emoji .employer-dot{font-size:15px}
   .salary-payday-details{display:none!important}
+  #minePaydayDetails{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center;gap:5px;white-space:nowrap;overflow-x:auto;max-width:100%;font-size:12px}
+  #minePaydayDetails .mine-payday-item{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;white-space:nowrap}
+  #minePaydayDetails .mine-payday-separator{opacity:.55;flex:0 0 auto}
  `;
  document.head.appendChild(style);
 }
@@ -191,11 +194,11 @@ function monthNumbers(list){
  return{h,gross,deposit,net};
 }
 
-/* マイシフト画面の総支給・手取りの下に振込予定を表示 */
+/* マイシフト画面の総支給・手取りの下に振込予定を横一列で表示 */
 function ensureMinePaydayDetails(){
  let el=document.getElementById("minePaydayDetails");if(el)return el;
  const anchor=document.getElementById("monthNet");if(!anchor)return null;
- el=document.createElement("div");el.id="minePaydayDetails";el.style.cssText="width:100%;margin-top:10px;display:flex;flex-direction:column;gap:5px";
+ el=document.createElement("div");el.id="minePaydayDetails";el.style.cssText="width:100%;margin-top:10px;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:5px;white-space:nowrap;overflow-x:auto;max-width:100%;font-size:12px";
  const parent=anchor.parentElement;
  (parent?.parentElement||parent).insertAdjacentElement("afterend",el);
  return el;
@@ -212,7 +215,11 @@ function renderMinePaydayDetails(){
   entries.push({date,key:g.key,amount});
  });
  entries.sort((a,b)=>a.date.localeCompare(b.date));
- el.innerHTML=entries.map(item=>`<div class="shiftline" style="display:flex;align-items:center;gap:8px">${employerDotHTML(item.key)}<span>${Number(item.date.slice(8,10))}</span><b>${yen(item.amount)}</b></div>`).join("");
+ el.innerHTML=entries.map((item,index)=>{
+  const day=Number(item.date.slice(8,10));
+  const separator=index<entries.length-1?'<span class="mine-payday-separator">/</span>':"";
+  return`<span class="mine-payday-item">${employerDotHTML(item.key)}<span>${day}日</span><b>${yen(item.amount)}</b></span>${separator}`;
+ }).join("");
 }
 function renderMonthTotals(){
  const key=dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7),totals=monthNumbers(shiftsInMonth(key));
