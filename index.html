@@ -23,9 +23,10 @@ input:focus,select:focus,textarea:focus{
  box-shadow:0 0 0 2px rgba(145,189,160,.15);
 }
 main{padding:12px;max-width:700px;margin:auto}
-.page{display:none}.page.active{display:block}
+.page{display:none}
+.page.active{display:block}
 
-/* マイシフト・シフト登録の画面固定 */
+/* 画面全体と下部ナビを固定 */
 body:has(#mine.active),
 body:has(#register.active){
  height:100vh;
@@ -42,12 +43,47 @@ body:has(#register.active){
  height:calc(100% - 72px - env(safe-area-inset-bottom));
  overflow:hidden;
 }
-#mine.active,
-#register.active{
+
+/* マイシフト：カレンダーから手取りまでの範囲だけスクロール */
+#mine.active{
+ display:block;
  height:100%;
  overflow-y:auto;
- overscroll-behavior:none;
+ overflow-x:hidden;
+ overscroll-behavior:contain;
  -webkit-overflow-scrolling:touch;
+}
+
+/* シフト登録：パネルを上下中央に固定 */
+#register.active{
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ height:100%;
+ overflow:hidden;
+}
+
+/* マイシフトの月間集計4項目を横1列 */
+#mine .summary-grid{
+ display:grid;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:6px;
+ width:100%;
+}
+#mine .summary-item{
+ min-width:0;
+ min-height:76px;
+ padding:9px 5px;
+}
+#mine .summary-label{
+ font-size:10px;
+ line-height:1.4;
+}
+#mine .summary-value{
+ font-size:clamp(11px,3.5vw,17px);
+ line-height:1.35;
+ overflow-wrap:anywhere;
+ word-break:break-word;
 }
 
 .panel{background:white;border-radius:15px;padding:13px;margin-bottom:12px;box-shadow:0 2px 8px rgba(75,115,88,.045);border:1px solid #e8f0ea}
@@ -167,7 +203,7 @@ input,select{font:inherit;border:1px solid #dce8df;border-radius:9px;padding:9px
 .paid-table .paid-emoji{font-size:14px}
 .paid-next-date{font-size:9px;color:#8b9b90;font-weight:normal;display:block;margin-top:3px}
 
-/* ログイン画面：iPhoneで入力欄を確実にタップできるようにする */
+/* ログイン画面 */
 #authGate{
  position:fixed;
  inset:0;
@@ -230,24 +266,38 @@ input,select{font:inherit;border:1px solid #dce8df;border-radius:9px;padding:9px
 .auth-message{font-size:12px;line-height:1.6;color:#718477;margin-top:13px;min-height:20px;text-align:center;overflow-wrap:anywhere}
 .auth-message.error{color:#bd7770}
 .sync-status{font-size:11px;color:#829387;line-height:1.6;margin-top:8px}
+
 @media(max-width:380px){
- main{padding:9px}.panel{padding:10px}.calendar{gap:2px}.day{min-height:45px;padding:2px 1px}
- .dayname{font-size:9px}.daynum{font-size:10px}.dot{font-size:11px}
- .summary-grid{gap:7px}.summary-item{min-height:72px;padding:10px 8px}
- .summary-value{font-size:15px}.yearly-table{font-size:10px}
- .yearly-table th,.yearly-table td{padding:8px 5px}.preset{padding:11px 3px;font-size:11px}
- .daily-summary{gap:7px}.daily-total{min-width:76px}.daily-total-value{font-size:17px}
- .daily-breakdown{padding-left:7px}.daily-breakdown-row{font-size:10px;gap:3px}
+ main{padding:9px}
+ .panel{padding:10px}
+ .calendar{gap:2px}
+ .day{min-height:45px;padding:2px 1px}
+ .dayname{font-size:9px}
+ .daynum{font-size:10px}
+ .dot{font-size:11px}
+ .summary-grid{gap:7px}
+ .summary-item{min-height:72px;padding:10px 8px}
+ .summary-value{font-size:15px}
+ .yearly-table{font-size:10px}
+ .yearly-table th,.yearly-table td{padding:8px 5px}
+ .preset{padding:11px 3px;font-size:11px}
+ .daily-summary{gap:7px}
+ .daily-total{min-width:76px}
+ .daily-total-value{font-size:17px}
+ .daily-breakdown{padding-left:7px}
+ .daily-breakdown-row{font-size:10px;gap:3px}
  .daily-breakdown-delete{padding:3px 5px;font-size:9px}
  .register-selectors{grid-template-columns:1fr 1.4fr;gap:8px}
- .register-month-grid{gap:3px}.register-month-grid button{font-size:10px;padding:7px 0}
- .register-employers{gap:5px}.register-employers button{font-size:12px;padding:9px 2px}
- .paid-table{font-size:10px}.paid-table th,.paid-table td{padding:8px 2px}
+ .register-month-grid{gap:3px}
+ .register-month-grid button{font-size:10px;padding:7px 0}
+ .register-employers{gap:5px}
+ .register-employers button{font-size:12px;padding:9px 2px}
+ .paid-table{font-size:10px}
+ .paid-table th,.paid-table td{padding:8px 2px}
 }
 </style>
 </head>
 <body>
-
 <div id="authGate">
  <div class="auth-card">
   <div class="auth-title">📅 マイシフト</div>
