@@ -1,3 +1,4 @@
+
 const SUPABASE_URL="https://zqifjvvmfmeibfufpcln.supabase.co";
 const SUPABASE_KEY="sb_publishable_ou-wjxtBZF8o73bVSg65vA_9sSCkiyF";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -218,12 +219,12 @@ function isPaidShift(s){
 function isValidPaidShift(s){return !isPaidShift(s)||isPaidEmployer(s.wp)}
 
 const defaults={
- wp_sbs:{emoji:"🟣",rate:1450,transport:200,payday:25,closing:31,instant:false,paidHours:5.75,hire:"2026-12-03",days:4,presets:[["16:00","21:00"],["16:00","21:45"]]},
- wp_asmo:{emoji:"🩷",rate:1280,transport:0,payday:31,closing:31,instant:false,paidHours:3,hire:"2025-11-25",days:3,presets:[["06:00","10:00"],["15:30","18:30"]]},
- wp_hutech:{emoji:"🩵",rate:1280,transport:200,payday:15,closing:31,instant:false,paidHours:3.75,hire:"2026-09-01",days:3,presets:[["21:00","00:45"]]},
- wp_griffith:{emoji:"🟢",rate:1350,transport:360,payday:15,closing:31,instant:false,paidHours:5,hire:"",days:3,presets:[]},
- wp_wakashachiya:{emoji:"🔴",rate:1300,transport:500,payday:0,closing:31,instant:true,paidHours:4,hire:"",days:3,presets:[["11:00","15:00"]]},
- wp_torisan:{emoji:"⚫️",rate:1280,transport:500,payday:0,closing:31,instant:true,paidHours:5,hire:"",days:3,presets:[["11:30","16:30"]]}
+ wp_sbs:{emoji:"🟣",rate:1450,transport:200,payday:25,closing:31,instant:false,paidHours:5.75,hire:"2026-12-03",resignationDate:"",days:4,presets:[["16:00","21:00"],["16:00","21:45"]]},
+ wp_asmo:{emoji:"🩷",rate:1280,transport:0,payday:31,closing:31,instant:false,paidHours:3,hire:"2025-11-25",resignationDate:"",days:3,presets:[["06:00","10:00"],["15:30","18:30"]]},
+ wp_hutech:{emoji:"🩵",rate:1280,transport:200,payday:15,closing:31,instant:false,paidHours:3.75,hire:"2026-09-01",resignationDate:"",days:3,presets:[["21:00","00:45"]]},
+ wp_griffith:{emoji:"🟢",rate:1350,transport:360,payday:15,closing:31,instant:false,paidHours:5,hire:"",resignationDate:"",days:3,presets:[]},
+ wp_wakashachiya:{emoji:"🔴",rate:1300,transport:500,payday:0,closing:31,instant:true,paidHours:4,hire:"",resignationDate:"",days:3,presets:[["11:00","15:00"]]},
+ wp_torisan:{emoji:"⚫️",rate:1280,transport:500,payday:0,closing:31,instant:true,paidHours:5,hire:"",resignationDate:"",days:3,presets:[["11:30","16:30"]]}
 };
 
 let data;
@@ -273,7 +274,7 @@ function parseTime(t){
  return h*60+m;
 }
 function employerSignature(w){
- return JSON.stringify({emoji:w.emoji||"",rate:Number(w.rate||0),transport:Number(w.transport||0),payday:Number(w.payday||0),closing:Number(w.closing||31),instant:!!w.instant,paidHours:Number(w.paidHours||0),hire:w.hire||"",days:Number(w.days||0),presets:(w.presets||[]).map(p=>[p[0],p[1]])});
+ return JSON.stringify({emoji:w.emoji||"",rate:Number(w.rate||0),transport:Number(w.transport||0),payday:Number(w.payday||0),closing:Number(w.closing||31),instant:!!w.instant,paidHours:Number(w.paidHours||0),hire:w.hire||"",resignationDate:w.resignationDate||"",days:Number(w.days||0),presets:(w.presets||[]).map(p=>[p[0],p[1]])});
 }
 function employerGroups(){
  const groups=new Map();
@@ -805,8 +806,17 @@ function paidEntitlementInfo(w){
  return {granted,next,nextDate};
 }
 function paidEntitlement(w){return paidEntitlementInfo(w).granted}
+
+/* 退職日の翌日から給与計算の有給一覧に表示しない */
+function isPastResignation(w){
+ if(!w||!w.resignationDate)return false;
+ return localDateKey(new Date())>w.resignationDate;
+}
+
 function renderPaidSummary(){
- const groups=employerGroups().filter(g=>g.ids.some(isPaidEmployer));
+ const groups=employerGroups().filter(g=>
+  g.ids.some(isPaidEmployer)&&!isPastResignation(g.w)
+ );
 
  const rows=groups.map(g=>{
   const eligibleIds=g.ids.filter(isPaidEmployer);
@@ -838,7 +848,7 @@ function renderSettings(){
   const k=g.key,w=g.w;
   return `<div class="employer-setting">
    <div class="employer-head"><b>${w.emoji}</b><button class="secondary" onclick="toggleEdit('${k}')">編集</button></div>
-   <div class="employer-detail">時給 ${yen(w.rate)} / 交通費 ${yen(w.transport)} / 締め ${w.closing||31}日 / 給料日 ${w.payday===0?"即払い":(w.payday===31?"末日":w.payday+"日")}<br>入社日 ${w.hire||"未設定"} / 週${w.days||0}日勤務 / 有給付与 ${paidEntitlement(w)}日</div>
+   <div class="employer-detail">時給 ${yen(w.rate)} / 交通費 ${yen(w.transport)} / 締め ${w.closing||31}日 / 給料日 ${w.payday===0?"即払い":(w.payday===31?"末日":w.payday+"日")}<br>入社日 ${w.hire||"未設定"} / 週${w.days||0}日勤務 / 有給付与 ${paidEntitlement(w)}日<br>退職日 ${w.resignationDate||"未設定"}</div>
    <div class="preset-setting">${(w.presets||[]).map(p=>`<span class="preset-chip">${p[0]}〜${p[1]}</span>`).join("")||'<span class="note">勤務時間未登録</span>'}</div>
    <div id="edit_${k}" class="hidden">
     <div class="field"><label>時給</label><input id="rate_${k}" type="number" value="${w.rate}"></div>
@@ -846,6 +856,7 @@ function renderSettings(){
     <div class="field"><label>締め日</label><input id="closing_${k}" type="number" value="${w.closing||31}"></div>
     <div class="field"><label>給料日（即払い0）</label><input id="payday_${k}" type="number" value="${w.payday}"></div>
     <div class="field"><label>入社日</label><input id="hire_${k}" type="date" value="${w.hire||""}"></div>
+    <div class="field"><label>退職日</label><input id="resignationDate_${k}" type="date" value="${w.resignationDate||""}"></div>
     <div class="field"><label>週の所定勤務日数</label><input id="days_${k}" type="number" min="1" max="5" value="${w.days||3}"></div>
     <div class="field"><label>有給1日あたりの時間</label><input id="paidHours_${k}" type="number" step="0.25" value="${w.paidHours||0}"></div>
     <div class="field"><label>即払い</label><input id="instant_${k}" type="checkbox" ${w.instant?"checked":""}></div>
@@ -879,6 +890,7 @@ function saveEmployer(k){
   closing:Number(document.getElementById("closing_"+k).value),
   payday:Number(document.getElementById("payday_"+k).value),
   hire:document.getElementById("hire_"+k).value,
+  resignationDate:document.getElementById("resignationDate_"+k).value,
   days:Number(document.getElementById("days_"+k).value),
   paidHours:Number(document.getElementById("paidHours_"+k).value),
   instant:document.getElementById("instant_"+k).checked
@@ -895,6 +907,7 @@ function createEmployer(){
   closing:Number(document.getElementById("newClosing").value),
   payday:Number(document.getElementById("newPayday").value),
   hire:document.getElementById("newHire").value,
+  resignationDate:"",
   days:Number(document.getElementById("newDays").value),
   instant:document.getElementById("newInstant").checked,
   paidHours:Number(document.getElementById("newPaidHours").value||0),
