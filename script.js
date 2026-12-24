@@ -474,7 +474,37 @@ function getJapaneseHolidayName(date){
  return getJapaneseHolidays(year).get(date)||"";
 }
 
-/* iPhoneカレンダーに入っている祝日イベントは表示しない */
+/* 給料日が祝日の場合は全勤務先共通で前倒し */
+function adjustedPaydayDate(year,month,payday){
+ if(!payday||Number(payday)<=0)return null;
+ const lastDay=new Date(year,month,0).getDate();
+ let day=Math.min(Number(payday),lastDay);
+ let date=dateKey(year,month,day);
+
+ while(getJapaneseHolidayName(date)){
+  day--;
+  if(day<1)return null;
+  date=dateKey(year,month,day);
+ }
+ return date;
+}
+function getPaydayDateForWorkMonth(year,month,w){
+ const payday=Number(w?.payday||0);
+ if(!payday)return null;
+ const nextMonth=new Date(year,month,1);
+ return adjustedPaydayDate(nextMonth.getFullYear(),nextMonth.getMonth()+1,payday);
+}
+function employerName(k,w){
+ const names={
+  wp_sbs:"SBS",
+  wp_asmo:"Asmo",
+  wp_hutech:"Hutech",
+  wp_griffith:"Griffith",
+  wp_wakashachiya:"若鯱家",
+  wp_torisan:"鶏山賊"
+ };
+ return w?.name||w?.label||names[k]||"勤務先";
+}
 function isJapaneseHolidayEvent(event){
  const holidayName=getJapaneseHolidayName(event.date);
  if(!holidayName)return false;
@@ -692,24 +722,40 @@ function addCalendarImportControls(){
  panel.parentNode.insertBefore(box,panel.nextSibling);
 }
 
+/* 指定月に支払日がある固定給勤務先を取得 */
+function paydayEmployersInMonth(year,month){
+ const result=[];
+ employerGroups().forEach(g=>{
+  if(isInstantShift({wp:g.key}))return;
+  const payday=Number(g.w.payday||0);
+  if(!payday)return;
+  const date=adjustedPaydayDate(year,month,payday);
+  if(date)result.push({date,key:g.key,group:g});
+ });
+ return result;
+}
+
 function renderCalendar(){
  const y=viewDate.getFullYear(),m=viewDate.getMonth()+1;
  document.getElementById("calendarTitle").textContent=y+"年"+m+"月";
  let html=["日","月","火","水","木","金","土"].map((x,i)=>`<div class="dayname" style="grid-column:${i+1};grid-row:1">${x}</div>`).join("");
  const first=new Date(y,m-1,1).getDay(),last=new Date(y,m,0).getDate(),today=localDateKey(new Date());
+ const paydayDates=new Set(paydayEmployersInMonth(y,m).map(x=>x.date));
+
  for(let slot=0;slot<42;slot++){
   const day=slot-first+1,col=slot%7+1,row=Math.floor(slot/7)+2;
   if(day<1||day>last){html+=`<div class="day empty" aria-hidden="true" style="grid-column:${col};grid-row:${row}"></div>`;continue}
   const key=dateKey(y,m,day),list=shifts.filter(s=>s.date===key);
 
-  /* 祝日名を表示。祝日と単発勤務が重なる日は祝日名を優先 */
+  /* 祝日名を最優先。祝日でない日は単発勤務・固定給の給料日に💴 */
   const holidayName=getJapaneseHolidayName(key);
   const hasInstant=list.some(s=>isInstantShift(s));
+  const hasPayday=paydayDates.has(key);
 
   const dayMarker=holidayName
    ?`<span class="day-holiday" style="font-size:8px;line-height:1.2;color:#c77b76;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;text-align:left">${escapeHTML(holidayName)}</span>`
-   :hasInstant
-    ?'<span class="day-money">💵</span>'
+   :(hasInstant||hasPayday)
+    ?'<span class="day-money">💴</span>'
     :"";
 
   const emojis=[...new Set(list.map(s=>emp(s.wp).emoji))].join("");
@@ -903,6 +949,59 @@ function bulkDelete(){
  if(deleted===0){alert("条件に一致するシフトはありませんでした。");return}
  save();renderAll();renderRegister();alert(deleted+"件のシフトを削除したよ。");
 }
+
+/* 給料日ごとの勤務先別手取り内訳 */
+function ensureSalaryPaydayDetails(){
+ let el=document.getElementById("salaryPaydayDetails");
+ if(el)return el;
+
+ const net=document.getElementById("salaryNet");
+ if(!net)return null;
+
+ el=document.createElement("div");
+ el.id="salaryPaydayDetails";
+ el.style.cssText="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px;line-height:1.6;";
+ net.insertAdjacentElement("afterend",el);
+ return el;
+}
+function renderSalaryPaydayDetails(year,month,list){
+ const el=ensureSalaryPaydayDetails();
+ if(!el)return;
+
+ const items=employerGroups().map(g=>{
+  if(isInstantShift({wp:g.key}))return null;
+  const payday=Number(g.w.payday||0);
+  if(!payday)return null;
+
+  const arr=groupShifts(g,list).filter(isValidPaidShift).filter(s=>!isInstantShift(s));
+  if(!arr.length)return null;
+
+  const gross=arr.reduce((sum,s)=>sum+pay(s),0);
+  const rate=g.key==="wp_sbs"?0.842:1;
+  const net=Math.round(gross*rate);
+  const paydayDate=getPaydayDateForWorkMonth(year,month,g.w);
+  const paydayDay=paydayDate?Number(paydayDate.slice(8,10)):payday;
+
+  return {
+   key:g.key,
+   emoji:g.w.emoji,
+   name:employerName(g.key,g.w),
+   payday:paydayDay,
+   date:paydayDate||"",
+   net
+  };
+ }).filter(Boolean).sort((a,b)=>a.payday-b.payday||a.name.localeCompare(b.name,"ja"));
+
+ el.innerHTML=items.length
+  ?items.map(item=>`
+    <div style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap">
+     <span>${escapeHTML(item.emoji)} ${escapeHTML(item.name)}</span>
+     <span>${item.payday}日</span>
+     <b>${yen(item.net)}</b>
+    </div>`).join("")
+  :"";
+}
+
 function renderSalary(){
  const month=document.getElementById("salaryMonth").value||dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7);
  document.getElementById("salaryMonth").value=month;
@@ -913,6 +1012,9 @@ function renderSalary(){
  document.getElementById("salaryGross").textContent=yen(totals.gross);
  document.getElementById("salaryDeposit").textContent=yen(totals.deposit);
  document.getElementById("salaryNet").textContent=yen(totals.net);
+
+ renderSalaryPaydayDetails(salaryYearNum,salaryMonthNum,list);
+
  document.getElementById("salaryDetails").innerHTML=employerGroups().map(g=>{
   const arr=groupShifts(g,list).filter(isValidPaidShift);
   if(!arr.length)return "";
