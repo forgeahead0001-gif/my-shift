@@ -282,6 +282,10 @@ function isPaidShift(s){
  if(!s)return false;
  return s.type==="paid"||s.type==="有給"||s.kind==="paid"||s.isPaid===true||(s.hours!==undefined&&s.start==null&&s.end==null);
 }
+function isInstantShift(s){
+ if(!s||isPaidShift(s))return false;
+ return NO_PAID_IDS.includes(s.wp)||emp(s.wp).instant===true;
+}
 function isValidPaidShift(s){return !isPaidShift(s)||isPaidEmployer(s.wp)}
 
 const defaults={
@@ -700,11 +704,7 @@ function renderCalendar(){
 
   /* 祝日名を表示。祝日と単発勤務が重なる日は祝日名を優先 */
   const holidayName=getJapaneseHolidayName(key);
-  const hasInstant=list.some(s=>
-   !isPaidShift(s)&&(
-    NO_PAID_IDS.includes(s.wp)||emp(s.wp).instant===true
-   )
-  );
+  const hasInstant=list.some(s=>isInstantShift(s));
 
   const dayMarker=holidayName
    ?`<span class="day-holiday" style="font-size:8px;line-height:1.2;color:#c77b76;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;text-align:left">${escapeHTML(holidayName)}</span>`
@@ -804,10 +804,13 @@ function shiftsInMonth(key){return shifts.filter(s=>s.date&&s.date.startsWith(ke
 function monthNumbers(list){
  const validList=list.filter(isValidPaidShift),workList=list.filter(s=>!isPaidShift(s));
  const gross=validList.reduce((a,s)=>a+pay(s),0);
- const deposit=validList.reduce((a,s)=>a+(!emp(s.wp).instant?pay(s):0),0);
+
+ /* 総支給には単発を含め、翌月振込分からは即払い勤務を除外 */
+ const deposit=validList.reduce((a,s)=>a+(!isInstantShift(s)?pay(s):0),0);
+
  const h=workList.reduce((a,s)=>a+hours(s),0);
  const net=validList.reduce((a,s)=>{
-  if(emp(s.wp).instant)return a;
+  if(isInstantShift(s))return a;
   const rate=s.wp==="wp_sbs"?0.842:1;
   return a+pay(s)*rate;
  },0);
