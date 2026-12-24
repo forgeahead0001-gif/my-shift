@@ -557,12 +557,16 @@ function renderCalendar(){
   if(day<1||day>last){html+=`<div class="day empty" aria-hidden="true" style="grid-column:${col};grid-row:${row}"></div>`;continue}
   const key=dateKey(y,m,day),list=shifts.filter(s=>s.date===key);
 
-  /* 単発勤務がある日は日付の横に💰を表示 */
-  const hasInstant=list.some(s=>!isPaidShift(s)&&emp(s.wp).instant);
+  /* 即払い勤務の日は日付の横に💵を表示 */
+  const hasInstant=list.some(s=>
+   !isPaidShift(s)&&(
+    NO_PAID_IDS.includes(s.wp)||emp(s.wp).instant===true
+   )
+  );
 
   const emojis=[...new Set(list.map(s=>emp(s.wp).emoji))].join("");
   const eventDots=eventsOnDate(key).map(()=> "⚪").join("");
-  html+=`<button type="button" class="day ${selectedDate===key?"selected":""} ${today===key?"today":""}" style="grid-column:${col};grid-row:${row}" onclick="selectDay('${key}')"><div class="daytop"><span class="daynum">${day}</span>${hasInstant?'<span class="day-money">💰</span>':""}</div><div class="dot">${emojis}${eventDots}</div></button>`;
+  html+=`<button type="button" class="day ${selectedDate===key?"selected":""} ${today===key?"today":""}" style="grid-column:${col};grid-row:${row}" onclick="selectDay('${key}')"><div class="daytop"><span class="daynum">${day}</span>${hasInstant?'<span class="day-money">💵</span>':""}</div><div class="dot">${emojis}${eventDots}</div></button>`;
  }
  document.getElementById("calendar").innerHTML=html;
  renderDayPanel();
