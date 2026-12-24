@@ -1,4 +1,3 @@
-
 const SUPABASE_URL="https://zqifjvvmfmeibfufpcln.supabase.co";
 const SUPABASE_KEY="sb_publishable_ou-wjxtBZF8o73bVSg65vA_9sSCkiyF";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -318,7 +317,10 @@ let lastDayTapTime=0;
 const DOUBLE_TAP_INTERVAL=400;
 let registerYear=new Date().getFullYear();
 let registerMonthSet=new Set([new Date().getMonth()+1]);
+
+/* 曜日は初期状態ですべて未選択 */
 let registerDaySet=new Set();
+
 let registerEmployer="";
 let registerPreset="";
 
@@ -554,7 +556,10 @@ function renderCalendar(){
   const day=slot-first+1,col=slot%7+1,row=Math.floor(slot/7)+2;
   if(day<1||day>last){html+=`<div class="day empty" aria-hidden="true" style="grid-column:${col};grid-row:${row}"></div>`;continue}
   const key=dateKey(y,m,day),list=shifts.filter(s=>s.date===key);
+
+  /* 単発勤務がある日は日付の横に💰を表示 */
   const hasInstant=list.some(s=>!isPaidShift(s)&&emp(s.wp).instant);
+
   const emojis=[...new Set(list.map(s=>emp(s.wp).emoji))].join("");
   const eventDots=eventsOnDate(key).map(()=> "⚪").join("");
   html+=`<button type="button" class="day ${selectedDate===key?"selected":""} ${today===key?"today":""}" style="grid-column:${col};grid-row:${row}" onclick="selectDay('${key}')"><div class="daytop"><span class="daynum">${day}</span>${hasInstant?'<span class="day-money">💰</span>':""}</div><div class="dot">${emojis}${eventDots}</div></button>`;
