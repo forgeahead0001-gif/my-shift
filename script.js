@@ -94,45 +94,48 @@ function installCalendarAppearance(){
   #minePaydayDetails .mine-payday-item{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;white-space:nowrap}
   #minePaydayDetails .mine-payday-separator{opacity:.55;flex:0 0 auto}
 
-  /* 給与計算カードをマイシフトと同じ2列×2段に統一 */
+  /* 給与カード：2列×2行、指定サイズ、ラベルと数値の間隔を詰める */
   #summary .summary-grid{
    display:grid!important;
    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+   grid-auto-rows:minmax(76px,auto)!important;
    gap:8px!important;
    width:100%!important;
   }
   #summary .summary-item{
    display:flex!important;
    flex-direction:column!important;
-   justify-content:space-between!important;
+   justify-content:flex-start!important;
+   align-items:flex-start!important;
+   gap:2px!important;
    min-width:0!important;
    min-height:76px!important;
    height:auto!important;
    padding:11px 9px!important;
    overflow:hidden!important;
+   box-sizing:border-box!important;
   }
   #summary .summary-label{
+   display:block!important;
+   margin:0!important;
+   padding:0!important;
    font-size:11px!important;
-   line-height:1.5!important;
+   line-height:1.2!important;
   }
   #summary .summary-value{
    display:block!important;
    width:100%!important;
-   margin-top:6px!important;
+   margin:0!important;
+   padding:0!important;
    font-size:17px!important;
-   line-height:1.4!important;
+   line-height:1.2!important;
    font-weight:bold!important;
    white-space:normal!important;
    overflow-wrap:anywhere!important;
    word-break:break-word!important;
   }
-  @media(max-width:380px){
-   #summary .summary-grid{gap:7px!important}
-   #summary .summary-item{min-height:72px!important;padding:10px 8px!important}
-   #summary .summary-value{font-size:15px!important}
-  }
 
-  /* 有給表は左寄せ。次回付与日は1行で表示 */
+  /* 有給表：5項目を均等幅にして、各列の位置を揃える */
   #summary #paidSummary .paid-table{
    width:100%!important;
    table-layout:fixed!important;
@@ -141,28 +144,24 @@ function installCalendarAppearance(){
   }
   #summary #paidSummary .paid-table th,
   #summary #paidSummary .paid-table td{
-   padding:6px 2px!important;
-   line-height:1.35!important;
-   text-align:left!important;
+   width:20%!important;
+   box-sizing:border-box!important;
+   padding:7px 2px!important;
+   line-height:1.4!important;
+   text-align:center!important;
    vertical-align:middle!important;
-   white-space:nowrap!important;
+   white-space:normal!important;
+   overflow-wrap:anywhere!important;
+   word-break:normal!important;
   }
-  #summary #paidSummary .paid-table th:nth-child(1),
-  #summary #paidSummary .paid-table td:nth-child(1){width:12%!important}
-  #summary #paidSummary .paid-table th:nth-child(2),
-  #summary #paidSummary .paid-table td:nth-child(2){width:10%!important}
-  #summary #paidSummary .paid-table th:nth-child(3),
-  #summary #paidSummary .paid-table td:nth-child(3){width:10%!important}
-  #summary #paidSummary .paid-table th:nth-child(4),
-  #summary #paidSummary .paid-table td:nth-child(4){width:10%!important}
-  #summary #paidSummary .paid-table th:nth-child(5),
-  #summary #paidSummary .paid-table td:nth-child(5){width:58%!important}
-  #summary #paidSummary .paid-next-date{
-   display:inline!important;
-   white-space:nowrap!important;
+  #summary #paidSummary .paid-table th:last-child,
+  #summary #paidSummary .paid-table td:last-child{
    font-size:9px!important;
+  }
+  #summary #paidSummary .paid-next-cell{
+   text-align:center!important;
+   white-space:normal!important;
    line-height:1.35!important;
-   margin-left:0!important;
   }
 
   .salary-accordion-toggle{
@@ -565,7 +564,7 @@ function renderPaidSummary(){
   info=paidEntitlementInfo(g.w),
   remaining=Math.max(0,info.granted-used),
   nextLabel=info.nextDate?`${info.next}日　${info.nextDate.getFullYear()}/${info.nextDate.getMonth()+1}/${info.nextDate.getDate()}付与予定`:"—";
-  return`<tr><td><span class="paid-emoji">${employerDotHTML(g.key)}</span></td><td>${info.granted}日</td><td>${used}日</td><td>${remaining}日</td><td class="paid-next-date">${nextLabel}</td></tr>`;
+  return`<tr><td><span class="paid-emoji">${employerDotHTML(g.key)}</span></td><td>${info.granted}日</td><td>${used}日</td><td>${remaining}日</td><td class="paid-next-cell">${nextLabel}</td></tr>`;
  }).join("");
  document.getElementById("paidSummary").innerHTML=rows?`<table class="paid-table"><thead><tr><th>勤務先</th><th>付与</th><th>使用</th><th>残り</th><th>次回</th></tr></thead><tbody>${rows}</tbody></table>`:"<p class='note'>有給対象の勤務先なし</p>";
 }
