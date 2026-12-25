@@ -71,7 +71,6 @@ function yen(n){return "¥"+Math.round(n||0).toLocaleString("ja-JP")}
 function dateKey(y,m,d){return y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0")}
 function parseTime(t){if(typeof t!=="string"||!t.includes(":"))return NaN;let [h,m]=t.split(":").map(Number);return h*60+m}
 
-/* アプリ内すべての勤務先マークを少し大きめの●に統一 */
 function employerDotColor(wp){
  const emoji=String(emp(wp).emoji||"");
  const colors={"🟣":"#9b75d1","🩷":"#e98bb5","🩵":"#72b9d2","🟢":"#70ad83","🔴":"#d97878","⚫️":"#687078","⚫":"#687078","🟡":"#e4bd58","🟠":"#e69a55","🔵":"#6e9bd2","🟤":"#a98265","⚪":"#aab5ad"};
@@ -95,7 +94,6 @@ function installCalendarAppearance(){
   #minePaydayDetails .mine-payday-item{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;white-space:nowrap}
   #minePaydayDetails .mine-payday-separator{opacity:.55;flex:0 0 auto}
 
-  /* 給与カード：2列×2行 */
   #summary .summary-grid{
    display:grid!important;
    grid-template-columns:repeat(2,minmax(0,1fr))!important;
@@ -138,7 +136,6 @@ function installCalendarAppearance(){
    #summary .summary-value{font-size:15px!important}
   }
 
-  /* 有給表 */
   #summary #paidSummary .paid-table{
    width:100%!important;
    table-layout:fixed!important;
@@ -155,109 +152,109 @@ function installCalendarAppearance(){
    white-space:nowrap!important;
   }
   #summary #paidSummary .paid-table th:nth-child(-n+4),
-  #summary #paidSummary .paid-table td:nth-child(-n+4){
-   width:11%!important;
-  }
+  #summary #paidSummary .paid-table td:nth-child(-n+4){width:11%!important}
   #summary #paidSummary .paid-table th:last-child,
-  #summary #paidSummary .paid-table td:last-child{
-   width:56%!important;
-   font-size:9px!important;
-  }
-  #summary #paidSummary .paid-next-cell{
-   text-align:left!important;
-   white-space:nowrap!important;
-   font-size:9px!important;
-  }
+  #summary #paidSummary .paid-table td:last-child{width:56%!important;font-size:9px!important}
+  #summary #paidSummary .paid-next-cell{text-align:left!important;white-space:nowrap!important;font-size:9px!important}
 
-  /* 勤務先設定：各勤務先の項目間隔を詰める */
+  /* 勤務先設定：勤務先ごとの縦間隔をさらに圧縮 */
   #settingsList .employer-setting{
-   margin:0 0 5px!important;
-   padding:6px 10px!important;
+   margin:0 0 2px!important;
+   padding:3px 8px!important;
   }
   #settingsList .employer-setting .employer-head{
    margin:0!important;
-   padding:1px 0!important;
-   min-height:25px!important;
-   line-height:1.2!important;
+   padding:0!important;
+   min-height:19px!important;
+   line-height:1.05!important;
   }
-  #settingsList .employer-setting .employer-head b{
-   line-height:1!important;
-  }
-  #settingsList .employer-setting .employer-details{
-   margin-top:5px!important;
-   line-height:1.3!important;
-  }
-  #settingsList .employer-setting .employer-detail{
-   line-height:1.3!important;
+  #settingsList .employer-setting .employer-head b{line-height:1!important}
+  #settingsList .employer-setting .employer-head button{
+   padding:3px 9px!important;
+   min-height:0!important;
+   line-height:1.1!important;
    margin:0!important;
   }
-  #settingsList .employer-setting .preset-setting{
-   margin:4px 0!important;
-   line-height:1.2!important;
-  }
-
-  /* 勤務先の詳細は編集ボタンを押すまで非表示 */
-  .employer-setting .employer-details.hidden{
-   display:none!important;
-  }
-
-  /* 給与計算タブ全体の行間・項目間隔を詰める */
-  #summary{
-   line-height:1.25!important;
-  }
-  #summary .panel{
-   padding-top:10px!important;
-   padding-bottom:10px!important;
-  }
-  #summary .shiftline{
-   margin:2px 0!important;
-   padding:3px 0!important;
-   min-height:0!important;
-   line-height:1.2!important;
-  }
-  #summary .empty-summary,
-  #summary .note{
+  #settingsList .employer-setting .employer-details{
    margin-top:3px!important;
-   margin-bottom:3px!important;
-   line-height:1.25!important;
+   line-height:1.15!important;
   }
-  #summary p{
-   margin-top:4px!important;
-   margin-bottom:4px!important;
-   line-height:1.25!important;
+  #settingsList .employer-setting .employer-detail{
+   line-height:1.15!important;
+   margin:0!important;
+   padding:0!important;
   }
-  #summary table{
-   border-collapse:collapse!important;
+  #settingsList .employer-setting .preset-setting{
+   margin:2px 0!important;
+   padding:0!important;
+   line-height:1.1!important;
   }
-  #summary table th,
-  #summary table td{
-   padding-top:3px!important;
-   padding-bottom:3px!important;
-   line-height:1.2!important;
+  #settingsList .employer-setting .field{
+   margin:3px 0!important;
+   padding:0!important;
   }
+  #settingsList .employer-setting .field label{
+   margin-bottom:2px!important;
+   line-height:1.1!important;
+  }
+  #settingsList .employer-setting .actions{
+   margin:4px 0 0!important;
+   gap:5px!important;
+  }
+
+  .employer-setting .employer-details.hidden{display:none!important}
+
+  #summary{line-height:1.25!important}
+  #summary .panel{padding-top:10px!important;padding-bottom:10px!important}
+  #summary .shiftline{margin:2px 0!important;padding:3px 0!important;min-height:0!important;line-height:1.2!important}
+  #summary .empty-summary,#summary .note{margin-top:3px!important;margin-bottom:3px!important;line-height:1.25!important}
+  #summary p{margin-top:4px!important;margin-bottom:4px!important;line-height:1.25!important}
+  #summary table{border-collapse:collapse!important}
+  #summary table th,#summary table td{padding-top:3px!important;padding-bottom:3px!important;line-height:1.2!important}
+
   #summary .salary-accordion-toggle{
-   padding:7px 12px!important;
-   margin:6px 0!important;
-   line-height:1.2!important;
+   padding:6px 11px!important;
+   margin:4px 0!important;
+   font-size:14px!important;
+   line-height:1.15!important;
   }
-  #summary .salary-accordion-content{
-   line-height:1.25!important;
-  }
+  #summary .salary-accordion-content{line-height:1.2!important}
 
   .salary-accordion-toggle{
-   width:100%;display:flex;align-items:center;justify-content:center;
-   padding:10px 14px;margin:10px 0;border:1px solid #dce8df;border-radius:12px;
-   background:#f4f8f4;color:#627b69;font-size:18px;font-weight:600;
-   cursor:pointer;-webkit-tap-highlight-color:transparent;
+   width:100%;
+   display:flex;
+   align-items:center;
+   justify-content:center;
+   gap:5px;
+   padding:7px 11px;
+   margin:4px 0;
+   border:1px solid #dce8df;
+   border-radius:10px;
+   background:#f4f8f4;
+   color:#627b69;
+   font-size:14px;
+   font-weight:600;
+   line-height:1.15;
+   cursor:pointer;
+   -webkit-tap-highlight-color:transparent;
   }
   .salary-accordion-toggle:active{background:#eaf2eb}
   .salary-accordion-arrow{display:inline-block;transition:transform .25s ease}
   .salary-accordion-toggle[aria-expanded="true"] .salary-accordion-arrow{transform:rotate(180deg)}
   .salary-accordion-content{
-   overflow:hidden;max-height:0;opacity:0;
+   overflow:hidden;
+   max-height:0;
+   opacity:0;
    transition:max-height .35s ease,opacity .25s ease;
   }
   .salary-accordion-content.is-open{max-height:3000px;opacity:1}
+  #yearlySalaryGroup{
+   width:100%;
+   box-sizing:border-box;
+   margin:0;
+   padding:0;
+  }
+  #yearlySalaryGroup .salary-accordion-toggle{margin-top:6px}
   #yearlySalaryAccordionContent{width:100%}
   #yearlySalaryAccordionContent table{width:100%}
   #yearlySalaryBody.is-open tr{animation:salaryRowIn .28s ease both}
@@ -269,7 +266,6 @@ function installCalendarAppearance(){
  document.head.appendChild(style);
 }
 
-/* 給与管理の見出しを整理し、マイシフトの4項目カードを複製 */
 function ensureSalarySummaryCards(){
  const mineGrid=document.querySelector("#mine .summary-grid");
  const salaryGrid=[...document.querySelectorAll("#summary .summary-grid")].find(grid=>grid.querySelector("#salaryHours"));
@@ -300,32 +296,82 @@ function ensureSalaryAccordion(){
   }
   closeSalaryAccordion("salaryDetails");
  }
+
  const body=document.getElementById("yearlySalaryBody"),table=body?.closest("table");
  if(body&&table){
   let content=document.getElementById("yearlySalaryAccordionContent");
-  if(!content){content=document.createElement("div");content.id="yearlySalaryAccordionContent";content.className="salary-accordion-content";table.parentNode.insertBefore(content,table);content.appendChild(table)}
+  if(!content){
+   content=document.createElement("div");
+   content.id="yearlySalaryAccordionContent";
+   content.className="salary-accordion-content";
+   table.parentNode.insertBefore(content,table);
+   content.appendChild(table);
+  }
+
+  let group=document.getElementById("yearlySalaryGroup");
+  if(!group){
+   group=document.createElement("div");
+   group.id="yearlySalaryGroup";
+   group.className="yearly-salary-group";
+
+   const yearHours=document.getElementById("yearHours");
+   const yearGross=document.getElementById("yearGross");
+   const yearTitle=document.getElementById("salaryYearTitle");
+   const anchor=yearHours||yearGross||yearTitle;
+
+   if(anchor){
+    const panel=anchor.closest(".panel")||anchor.parentElement;
+    if(panel){
+     const parent=panel.parentNode;
+     parent.insertBefore(group,panel.nextSibling);
+    }else{
+     table.parentNode.insertBefore(group,table);
+    }
+   }else{
+    table.parentNode.insertBefore(group,table);
+   }
+  }
+
   let button=document.getElementById("yearlySalaryToggle");
   if(!button){
-   button=document.createElement("button");button.type="button";button.id="yearlySalaryToggle";button.className="salary-accordion-toggle";
+   button=document.createElement("button");
+   button.type="button";
+   button.id="yearlySalaryToggle";
+   button.className="salary-accordion-toggle";
    button.innerHTML='<span class="salary-accordion-arrow">🔽</span><span>1〜12月の月別一覧</span>';
-   button.setAttribute("aria-expanded","false");content.parentNode.insertBefore(button,content);button.onclick=()=>toggleSalaryAccordion("yearlySalaryAccordionContent");
-  }else{let label=button.querySelector("span:last-child");if(!label){label=document.createElement("span");button.appendChild(label)}label.textContent="1〜12月の月別一覧"}
+   button.setAttribute("aria-expanded","false");
+   button.onclick=()=>toggleSalaryAccordion("yearlySalaryAccordionContent");
+  }
+
+  group.appendChild(button);
+  group.appendChild(content);
   closeSalaryAccordion("yearlySalaryAccordionContent");
  }
 }
 function toggleSalaryAccordion(id){
  const content=document.getElementById(id),isYearly=id==="yearlySalaryAccordionContent",button=document.getElementById(isYearly?"yearlySalaryToggle":"salaryDetailsToggle");
  if(!content||!button)return;
- const open=!content.classList.contains("is-open");content.classList.toggle("is-open",open);button.setAttribute("aria-expanded",String(open));
- if(isYearly){const arrow=button.querySelector(".salary-accordion-arrow");if(arrow)arrow.textContent=open?"🔼":"🔽"}
- else{const label=button.querySelector("span:last-child");if(label)label.textContent=open?"勤務先別の内訳を閉じる":"勤務先別の内訳を表示";const arrow=button.querySelector(".salary-accordion-arrow");if(arrow)arrow.textContent=open?"🔼":"🔽"}
+ const open=!content.classList.contains("is-open");
+ content.classList.toggle("is-open",open);
+ button.setAttribute("aria-expanded",String(open));
+ const arrow=button.querySelector(".salary-accordion-arrow");
+ if(arrow)arrow.textContent=open?"🔼":"🔽";
+ if(!isYearly){
+  const label=button.querySelector("span:last-child");
+  if(label)label.textContent=open?"勤務先別の内訳を閉じる":"勤務先別の内訳を表示";
+ }
 }
 function closeSalaryAccordion(id){
  const isYearly=id==="yearlySalaryAccordionContent",content=document.getElementById(id),button=document.getElementById(isYearly?"yearlySalaryToggle":"salaryDetailsToggle");
  if(!content||!button)return;
- content.classList.remove("is-open");button.setAttribute("aria-expanded","false");
- if(isYearly){const arrow=button.querySelector(".salary-accordion-arrow");if(arrow)arrow.textContent="🔽";const label=button.querySelector("span:last-child");if(label)label.textContent="1〜12月の月別一覧"}
- else{const label=button.querySelector("span:last-child");if(label)label.textContent="勤務先別の内訳を表示";const arrow=button.querySelector(".salary-accordion-arrow");if(arrow)arrow.textContent="🔽"}
+ content.classList.remove("is-open");
+ button.setAttribute("aria-expanded","false");
+ const arrow=button.querySelector(".salary-accordion-arrow");
+ if(arrow)arrow.textContent="🔽";
+ if(!isYearly){
+  const label=button.querySelector("span:last-child");
+  if(label)label.textContent="勤務先別の内訳を表示";
+ }
 }
 
 /* 日本の祝日 */
@@ -425,7 +471,6 @@ function monthNumbers(list){
  return{h,gross,deposit,net};
 }
 
-/* マイシフト画面の総支給・手取りの下に振込予定を横一列で表示 */
 function ensureMinePaydayDetails(){
  let el=document.getElementById("minePaydayDetails");if(el)return el;
  const anchor=document.getElementById("monthNet");if(!anchor)return null;
@@ -503,7 +548,6 @@ function renderSalary(){
 }
 function renderSalaryEmployerMonthly(list){document.getElementById("salaryEmployerMonthly").innerHTML=employerGroups().map(g=>{const arr=groupShifts(g,list).filter(isValidPaidShift);if(!arr.length)return"";const workArr=arr.filter(s=>!isPaidShift(s)),totalHours=workArr.reduce((a,s)=>a+hours(s),0),totalPay=arr.reduce((a,s)=>a+pay(s),0);return`<div class="shiftline"><span>${employerDotHTML(g.key)}</span><span>${arr.length}回　${totalHours.toFixed(1)}h</span><b>${yen(totalPay)}</b></div>`}).join("")||"<p class='empty-summary'>この月の勤務データはありません。</p>"}
 
-/* 年間給与表 */
 function renderYearlySalary(){
  const year=Number(document.getElementById("salaryYear").value);
  if(!year)return;
