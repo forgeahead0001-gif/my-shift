@@ -273,11 +273,62 @@ function renderSalary(){
  renderPaidSummary();renderYearlySalary();
 }
 function renderSalaryEmployerMonthly(list){document.getElementById("salaryEmployerMonthly").innerHTML=employerGroups().map(g=>{const arr=groupShifts(g,list).filter(isValidPaidShift);if(!arr.length)return"";const workArr=arr.filter(s=>!isPaidShift(s)),totalHours=workArr.reduce((a,s)=>a+hours(s),0),totalPay=arr.reduce((a,s)=>a+pay(s),0);return`<div class="shiftline"><span>${employerDotHTML(g.key)}</span><span>${arr.length}回　${totalHours.toFixed(1)}h</span><b>${yen(totalPay)}</b></div>`}).join("")||"<p class='empty-summary'>この月の勤務データはありません。</p>"}
+
+/* 年間給与表 */
 function renderYearlySalary(){
- const year=Number(document.getElementById("salaryYear").value);if(!year)return;document.getElementById("salaryYearTitle").textContent=year+"年";
- let rows="",totalHours=0,totalDays=0,totalPaid=0,totalPaidPay=0,totalGross=0;
- for(let m=1;m<=12;m++){const list=shiftsInMonth(dateKey(year,m,1).slice(0,7)),work=list.filter(s=>!isPaidShift(s)),paid=list.filter(s=>isPaidShift(s)&&isPaidEmployer(s.wp)),validList=list.filter(isValidPaidShift),h=work.reduce((a,s)=>a+hours(s),0),days=new Set(work.map(s=>s.date)).size,paidCount=paid.length,paidPay=paid.reduce((a,s)=>a+pay(s),0),gross=validList.reduce((a,s)=>a+pay(s),0);totalHours+=h;totalDays+=days;totalPaid+=paidCount;totalPaidPay+=paidPay;totalGross+=gross;rows+=`<tr><td>${m}月</td><td>${h.toFixed(1)}h</td><td>${days}日</td><td>${paidCount}日</td><td>${yen(paidPay)}</td><td>${yen(gross)}</td></tr>`}
- document.getElementById("yearHours").textContent=totalHours.toFixed(1)+"時間";document.getElementById("yearGross").textContent=yen(totalGross);document.getElementById("yearlySalaryBody").innerHTML=rows;document.getElementById("yearlySalaryFoot").innerHTML=`<tr><td>合計</td><td>${totalHours.toFixed(1)}h</td><td>${totalDays}日</td><td>${totalPaid}日</td><td>${yen(totalPaidPay)}</td><td>${yen(totalGross)}</td></tr>`;
+ const year=Number(document.getElementById("salaryYear").value);
+ if(!year)return;
+ document.getElementById("salaryYearTitle").textContent=year+"年";
+
+ const body=document.getElementById("yearlySalaryBody");
+ const table=body.closest("table");
+
+ table.querySelector("thead").innerHTML=`<tr>
+  <th>月</th>
+  <th>実働時間</th>
+  <th>勤務</th>
+  <th>有給</th>
+  <th>給与</th>
+ </tr>`;
+
+ let rows="",totalHours=0,totalDays=0,totalPaid=0,totalGross=0;
+
+ for(let m=1;m<=12;m++){
+  const list=shiftsInMonth(dateKey(year,m,1).slice(0,7));
+  const work=list.filter(s=>!isPaidShift(s));
+  const paid=list.filter(s=>isPaidShift(s)&&isPaidEmployer(s.wp));
+  const validList=list.filter(isValidPaidShift);
+
+  const h=work.reduce((a,s)=>a+hours(s),0);
+  const days=new Set(work.map(s=>s.date)).size;
+  const paidCount=paid.length;
+  const gross=validList.reduce((a,s)=>a+pay(s),0);
+
+  totalHours+=h;
+  totalDays+=days;
+  totalPaid+=paidCount;
+  totalGross+=gross;
+
+  rows+=`<tr>
+   <td>${m}月</td>
+   <td>${h.toFixed(1)}h</td>
+   <td>${days}日</td>
+   <td>${paidCount}日</td>
+   <td>${yen(gross)}</td>
+  </tr>`;
+ }
+
+ document.getElementById("yearHours").textContent=totalHours.toFixed(1)+"時間";
+ document.getElementById("yearGross").textContent=yen(totalGross);
+ body.innerHTML=rows;
+
+ document.getElementById("yearlySalaryFoot").innerHTML=`<tr>
+  <td>合計</td>
+  <td>${totalHours.toFixed(1)}h</td>
+  <td>${totalDays}日</td>
+  <td>${totalPaid}日</td>
+  <td>${yen(totalGross)}</td>
+ </tr>`;
 }
 document.getElementById("salaryYear").onchange=renderYearlySalary;
 
