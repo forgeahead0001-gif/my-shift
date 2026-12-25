@@ -94,31 +94,75 @@ function installCalendarAppearance(){
   #minePaydayDetails .mine-payday-item{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;white-space:nowrap}
   #minePaydayDetails .mine-payday-separator{opacity:.55;flex:0 0 auto}
 
-  /* 給与管理のカード配置をマイシフトと同じ1列にする */
+  /* 給与計算カードをマイシフトと同じ2列×2段に統一 */
   #summary .summary-grid{
-   grid-template-columns:1fr!important;
-   gap:5px!important;
+   display:grid!important;
+   grid-template-columns:repeat(2,minmax(0,1fr))!important;
+   gap:8px!important;
+   width:100%!important;
+  }
+  #summary .summary-item{
+   display:flex!important;
+   flex-direction:column!important;
+   justify-content:space-between!important;
+   min-width:0!important;
+   min-height:76px!important;
+   height:auto!important;
+   padding:11px 9px!important;
+   overflow:hidden!important;
+  }
+  #summary .summary-label{
+   font-size:11px!important;
+   line-height:1.5!important;
+  }
+  #summary .summary-value{
+   display:block!important;
+   width:100%!important;
+   margin-top:6px!important;
+   font-size:17px!important;
+   line-height:1.4!important;
+   font-weight:bold!important;
+   white-space:normal!important;
+   overflow-wrap:anywhere!important;
+   word-break:break-word!important;
+  }
+  @media(max-width:380px){
+   #summary .summary-grid{gap:7px!important}
+   #summary .summary-item{min-height:72px!important;padding:10px 8px!important}
+   #summary .summary-value{font-size:15px!important}
   }
 
-  /* 有給管理の列幅と表示位置を均等に整える */
+  /* 有給表は左寄せ。次回付与日は1行で表示 */
   #summary #paidSummary .paid-table{
    width:100%!important;
    table-layout:fixed!important;
+   border-collapse:collapse!important;
+   font-size:10px!important;
   }
   #summary #paidSummary .paid-table th,
   #summary #paidSummary .paid-table td{
-   width:20%!important;
-   padding:5px 2px!important;
-   line-height:1.2!important;
+   padding:6px 2px!important;
+   line-height:1.35!important;
    text-align:left!important;
+   vertical-align:middle!important;
    white-space:nowrap!important;
   }
+  #summary #paidSummary .paid-table th:nth-child(1),
+  #summary #paidSummary .paid-table td:nth-child(1){width:12%!important}
+  #summary #paidSummary .paid-table th:nth-child(2),
+  #summary #paidSummary .paid-table td:nth-child(2){width:10%!important}
+  #summary #paidSummary .paid-table th:nth-child(3),
+  #summary #paidSummary .paid-table td:nth-child(3){width:10%!important}
+  #summary #paidSummary .paid-table th:nth-child(4),
+  #summary #paidSummary .paid-table td:nth-child(4){width:10%!important}
+  #summary #paidSummary .paid-table th:nth-child(5),
+  #summary #paidSummary .paid-table td:nth-child(5){width:58%!important}
   #summary #paidSummary .paid-next-date{
    display:inline!important;
    white-space:nowrap!important;
-   font-size:11px!important;
-   line-height:1.2!important;
-   margin-left:3px!important;
+   font-size:9px!important;
+   line-height:1.35!important;
+   margin-left:0!important;
   }
 
   .salary-accordion-toggle{
@@ -175,8 +219,6 @@ function ensureSalarySummaryCards(){
    }
   });
  }
-
-/* 給与計算タブのアコーディオン */
 }
 function ensureSalaryAccordion(){
  const details=document.getElementById("salaryDetails");
@@ -517,7 +559,14 @@ function paidEntitlement(w){return paidEntitlementInfo(w).granted}
 function isPastResignation(w){if(!w||!w.resignationDate)return false;return localDateKey(new Date())>w.resignationDate}
 function renderPaidSummary(){
  const groups=employerGroups().filter(g=>g.ids.some(isPaidEmployer)&&!isPastResignation(g.w));
- const rows=groups.map(g=>{const eligibleIds=g.ids.filter(isPaidEmployer),used=shifts.filter(s=>eligibleIds.includes(s.wp)&&isPaidShift(s)).length,info=paidEntitlementInfo(g.w),remaining=Math.max(0,info.granted-used),nextLabel=info.nextDate?info.next+"日":"—",nextDateLabel=info.nextDate?`${info.nextDate.getFullYear()}/${info.nextDate.getMonth()+1}/${info.nextDate.getDate()}付与予定`:"";return`<tr><td><span class="paid-emoji">${employerDotHTML(g.key)}</span></td><td>${info.granted}日</td><td>${used}日</td><td>${remaining}日</td><td><span>${nextLabel}</span><span class="paid-next-date">${nextDateLabel}</span></td></tr>`}).join("");
+ const rows=groups.map(g=>{
+  const eligibleIds=g.ids.filter(isPaidEmployer),
+  used=shifts.filter(s=>eligibleIds.includes(s.wp)&&isPaidShift(s)).length,
+  info=paidEntitlementInfo(g.w),
+  remaining=Math.max(0,info.granted-used),
+  nextLabel=info.nextDate?`${info.next}日　${info.nextDate.getFullYear()}/${info.nextDate.getMonth()+1}/${info.nextDate.getDate()}付与予定`:"—";
+  return`<tr><td><span class="paid-emoji">${employerDotHTML(g.key)}</span></td><td>${info.granted}日</td><td>${used}日</td><td>${remaining}日</td><td class="paid-next-date">${nextLabel}</td></tr>`;
+ }).join("");
  document.getElementById("paidSummary").innerHTML=rows?`<table class="paid-table"><thead><tr><th>勤務先</th><th>付与</th><th>使用</th><th>残り</th><th>次回</th></tr></thead><tbody>${rows}</tbody></table>`:"<p class='note'>有給対象の勤務先なし</p>";
 }
 function renderSettings(){
