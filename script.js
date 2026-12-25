@@ -94,15 +94,25 @@ function installCalendarAppearance(){
   #minePaydayDetails .mine-payday-item{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;white-space:nowrap}
   #minePaydayDetails .mine-payday-separator{opacity:.55;flex:0 0 auto}
 
-  /* 給与管理タブの行間・項目の高さをマイシフトと同じにする */
+  /* 給与管理の4項目をマイシフトと同じカード表示にする */
   #summary .summary-grid{
-   grid-template-columns:1fr;
-   gap:5px;
+   grid-template-columns:1fr!important;
+   gap:5px!important;
   }
   #summary .summary-item{
-   height:35px;
-   min-height:35px;
-   padding:4px 10px;
+   height:35px!important;
+   min-height:35px!important;
+   padding:4px 10px!important;
+  }
+
+  /* 有給管理の表の行間を詰める */
+  #summary #paidSummary .paid-table th,
+  #summary #paidSummary .paid-table td{
+   padding:5px 4px!important;
+   line-height:1.2!important;
+  }
+  #summary #paidSummary .paid-next-date{
+   line-height:1.2!important;
   }
 
   .salary-accordion-toggle{
@@ -128,6 +138,37 @@ function installCalendarAppearance(){
   }
  `;
  document.head.appendChild(style);
+}
+
+/* 給与管理の見出しを整理し、マイシフトの4項目カードを複製 */
+function ensureSalarySummaryCards(){
+ const mineGrid=document.querySelector("#mine .summary-grid");
+ const salaryGrid=[...document.querySelectorAll("#summary .summary-grid")].find(grid=>grid.querySelector("#salaryHours"));
+ if(mineGrid&&salaryGrid&&!salaryGrid.dataset.mineStyleCopied){
+  const clone=mineGrid.cloneNode(true);
+  const idMap={
+   monthHours:"salaryHours",
+   monthGross:"salaryGross",
+   monthDeposit:"salaryDeposit",
+   monthNet:"salaryNet"
+  };
+  Object.entries(idMap).forEach(([oldId,newId])=>{
+   const element=clone.querySelector("#"+oldId);
+   if(element)element.id=newId;
+  });
+  salaryGrid.replaceWith(clone);
+  clone.dataset.mineStyleCopied="true";
+ }
+
+ const summary=document.getElementById("summary");
+ if(summary){
+  summary.querySelectorAll("h3").forEach(heading=>{
+   const title=heading.textContent.trim();
+   if(title==="給与計算"||title==="年間集計"||title==="1〜12月の月別一覧"){
+    heading.remove();
+   }
+  });
+ }
 }
 
 /* 給与計算タブのアコーディオン */
@@ -168,10 +209,17 @@ function ensureSalaryAccordion(){
    button.type="button";
    button.id="yearlySalaryToggle";
    button.className="salary-accordion-toggle";
-   button.innerHTML='<span class="salary-accordion-arrow">🔽</span>';
+   button.innerHTML='<span class="salary-accordion-arrow">🔽</span><span>1〜12月の月別一覧</span>';
    button.setAttribute("aria-expanded","false");
    content.parentNode.insertBefore(button,content);
    button.onclick=()=>toggleSalaryAccordion("yearlySalaryAccordionContent");
+  }else{
+   let label=button.querySelector("span:last-child");
+   if(!label){
+    label=document.createElement("span");
+    button.appendChild(label);
+   }
+   label.textContent="1〜12月の月別一覧";
   }
 
   closeSalaryAccordion("yearlySalaryAccordionContent");
@@ -209,6 +257,8 @@ function closeSalaryAccordion(id){
  if(isYearly){
   const arrow=button.querySelector(".salary-accordion-arrow");
   if(arrow)arrow.textContent="🔽";
+  const label=button.querySelector("span:last-child");
+  if(label)label.textContent="1〜12月の月別一覧";
  }else{
   const label=button.querySelector("span:last-child");
   if(label)label.textContent="勤務先別の内訳を表示";
@@ -236,7 +286,7 @@ function getJapaneseHolidayName(date){const year=Number(String(date).slice(0,4))
 function adjustedPaydayDate(year,month,payday){
  if(!payday||Number(payday)<=0)return null;
  const lastDay=new Date(year,month,0).getDate();let day=Math.min(Number(payday),lastDay),date=dateKey(year,month,day);
- while(true){const [y,m,d]=date.split("-").map(Number),weekday=new Date(y,m-1,d).getDay();if(weekday!==0&&weekday!==6&&!getJapaneseHolidayName(date))break;if(--day<1)return null;date=dateKey(year,month,day)}
+ while(true){const [y,m,d]=date.split("-").map(Number),weekday=new Date(y,m-1,d).getDay();if(weekday!==0&&weekday!==6&&!getJapaneseHolidayName(date))break;if(--day<1)return null;date=dateKey(y,m,day)}
  return date;
 }
 function getPaydayDateForWorkMonth(year,month,w){const payday=Number(w?.payday||0);if(!payday)return null;const nextMonth=new Date(year,month,1);return adjustedPaydayDate(nextMonth.getFullYear(),nextMonth.getMonth()+1,payday)}
@@ -384,6 +434,7 @@ function bulkDelete(){
 }
 
 function renderSalary(){
+ ensureSalarySummaryCards();
  const month=document.getElementById("salaryMonth").value||dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7);document.getElementById("salaryMonth").value=month;
  const [salaryYearNum,salaryMonthNum]=month.split("-").map(Number);document.getElementById("salaryMonthTitle").textContent=salaryYearNum+"年"+salaryMonthNum+"月";
  const list=shiftsInMonth(month),totals=monthNumbers(list);
@@ -479,7 +530,7 @@ function toggleNewEmployer(){document.getElementById("newEmployer").classList.to
 function createEmployer(){const id="wp_custom_"+Date.now(),emoji=document.getElementById("newEmoji").value||"⚪";employers[id]={emoji,rate:Number(document.getElementById("newRate").value),transport:Number(document.getElementById("newTransport").value),closing:Number(document.getElementById("newClosing").value),payday:Number(document.getElementById("newPayday").value),hire:document.getElementById("newHire").value,resignationDate:"",days:Number(document.getElementById("newDays").value),instant:document.getElementById("newInstant").checked,paidHours:Number(document.getElementById("newPaidHours").value||0),presets:[]};save();document.getElementById("newEmployer").classList.add("hidden");renderAll()}
 function exportData(){const blob=new Blob([JSON.stringify({employers,shifts},null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="my-shift-backup.json";a.click();URL.revokeObjectURL(a.href)}
 function importData(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.employers||!x.shifts)throw 0;employers={...employers,...x.employers};shifts=x.shifts;save();renderAll();alert("読み込み完了")}catch(err){alert("読み込みできませんでした")}};r.readAsText(f)}
-function renderAll(){installCalendarAppearance();renderCalendar();renderMonthTotals();renderRegister();renderSalary();renderSettings()}
+function renderAll(){installCalendarAppearance();ensureSalarySummaryCards();renderCalendar();renderMonthTotals();renderRegister();renderSalary();renderSettings()}
 
 importCalendarEventsFromURL();
 document.getElementById("salaryMonth").value=dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7);
