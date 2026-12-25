@@ -94,20 +94,17 @@ function installCalendarAppearance(){
   #minePaydayDetails .mine-payday-item{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;white-space:nowrap}
   #minePaydayDetails .mine-payday-separator{opacity:.55;flex:0 0 auto}
 
-  /* 給与カード：2列×2行、指定サイズ、ラベルと数値の間隔を詰める */
+  /* 給与カード：2列×2行 */
   #summary .summary-grid{
    display:grid!important;
    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-   grid-auto-rows:minmax(76px,auto)!important;
    gap:8px!important;
    width:100%!important;
   }
   #summary .summary-item{
    display:flex!important;
    flex-direction:column!important;
-   justify-content:flex-start!important;
-   align-items:flex-start!important;
-   gap:2px!important;
+   justify-content:space-between!important;
    min-width:0!important;
    min-height:76px!important;
    height:auto!important;
@@ -120,22 +117,27 @@ function installCalendarAppearance(){
    margin:0!important;
    padding:0!important;
    font-size:11px!important;
-   line-height:1.2!important;
+   line-height:1.5!important;
   }
   #summary .summary-value{
    display:block!important;
    width:100%!important;
-   margin:0!important;
+   margin:6px 0 0!important;
    padding:0!important;
    font-size:17px!important;
-   line-height:1.2!important;
+   line-height:1.4!important;
    font-weight:bold!important;
    white-space:normal!important;
    overflow-wrap:anywhere!important;
    word-break:break-word!important;
   }
+  @media(max-width:380px){
+   #summary .summary-grid{gap:7px!important}
+   #summary .summary-item{min-height:72px!important;padding:10px 8px!important}
+   #summary .summary-value{font-size:15px!important}
+  }
 
-  /* 有給表：5項目を均等幅にして、各列の位置を揃える */
+  /* 有給表 */
   #summary #paidSummary .paid-table{
    width:100%!important;
    table-layout:fixed!important;
@@ -144,24 +146,34 @@ function installCalendarAppearance(){
   }
   #summary #paidSummary .paid-table th,
   #summary #paidSummary .paid-table td{
-   width:20%!important;
    box-sizing:border-box!important;
-   padding:7px 2px!important;
-   line-height:1.4!important;
-   text-align:center!important;
+   padding:5px 2px!important;
+   line-height:1.3!important;
+   text-align:left!important;
    vertical-align:middle!important;
-   white-space:normal!important;
-   overflow-wrap:anywhere!important;
-   word-break:normal!important;
+   white-space:nowrap!important;
+  }
+  #summary #paidSummary .paid-table th:nth-child(-n+4),
+  #summary #paidSummary .paid-table td:nth-child(-n+4){
+   width:11%!important;
   }
   #summary #paidSummary .paid-table th:last-child,
   #summary #paidSummary .paid-table td:last-child{
+   width:56%!important;
    font-size:9px!important;
   }
   #summary #paidSummary .paid-next-cell{
-   text-align:center!important;
-   white-space:normal!important;
-   line-height:1.35!important;
+   text-align:left!important;
+   white-space:nowrap!important;
+   font-size:9px!important;
+  }
+
+  /* 勤務先の詳細は編集ボタンを押すまで非表示 */
+  .employer-setting .employer-details{
+   margin-top:8px;
+  }
+  .employer-setting .employer-details.hidden{
+   display:none!important;
   }
 
   .salary-accordion-toggle{
@@ -571,14 +583,46 @@ function renderPaidSummary(){
 function renderSettings(){
  document.getElementById("settingsList").innerHTML=employerGroups().map(g=>{
   const k=g.key,w=g.w;
-  return`<div class="employer-setting"><div class="employer-head"><b>${employerDotHTML(k)}</b><button class="secondary" onclick="toggleEdit('${k}')">編集</button></div><div class="employer-detail">時給 ${yen(w.rate)} / 交通費 ${yen(w.transport)} / 締め ${w.closing||31}日 / 給料日 ${w.payday===0?"即払い":(w.payday===31?"末日":w.payday+"日")}<br>入社日 ${w.hire||"未設定"} / 週${w.days||0}日勤務 / 有給付与 ${paidEntitlement(w)}日<br>退職日 ${w.resignationDate||"未設定"}</div><div class="preset-setting">${(w.presets||[]).map(p=>`<span class="preset-chip">${p[0]}〜${p[1]}</span>`).join("")||'<span class="note">勤務時間未登録</span>'}</div><div id="edit_${k}" class="hidden"><div class="field"><label>時給</label><input id="rate_${k}" type="number" value="${w.rate}"></div><div class="field"><label>交通費</label><input id="transport_${k}" type="number" value="${w.transport}"></div><div class="field"><label>締め日</label><input id="closing_${k}" type="number" value="${w.closing||31}"></div><div class="field"><label>給料日（即払い0）</label><input id="payday_${k}" type="number" value="${w.payday}"></div><div class="field"><label>入社日</label><input id="hire_${k}" type="date" value="${w.hire||""}"></div><div class="field"><label>退職日</label><input id="resignationDate_${k}" type="date" value="${w.resignationDate||""}"></div><div class="field"><label>週の所定勤務日数</label><input id="days_${k}" type="number" min="1" max="5" value="${w.days||3}"></div><div class="field"><label>有給1日あたりの時間</label><input id="paidHours_${k}" type="number" step="0.25" value="${w.paidHours||0}"></div><div class="field"><label>即払い</label><input id="instant_${k}" type="checkbox" ${w.instant?"checked":""}></div><div class="note">勤務時間の登録・編集</div><div id="presetEdit_${k}">${(w.presets||[]).map((p,i)=>`<div class="field"><input id="ps_${k}_${i}" value="${p[0]}〜${p[1]}"><button class="del" onclick="removePreset('${k}',${i})">削除</button></div>`).join("")}</div><div class="actions"><button class="secondary" onclick="addPreset('${k}')">＋ 時間を追加</button><button class="primary" onclick="saveEmployer('${k}')">この勤務先を保存</button></div></div></div>`;
+  return`<div class="employer-setting">
+   <div class="employer-head">
+    <b>${employerDotHTML(k)}</b>
+    <button class="secondary" id="editButton_${k}" onclick="toggleEdit('${k}')">編集</button>
+   </div>
+   <div id="details_${k}" class="employer-details hidden">
+    <div class="employer-detail">時給 ${yen(w.rate)} / 交通費 ${yen(w.transport)} / 締め ${w.closing||31}日 / 給料日 ${w.payday===0?"即払い":(w.payday===31?"末日":w.payday+"日")}<br>入社日 ${w.hire||"未設定"} / 週${w.days||0}日勤務 / 有給付与 ${paidEntitlement(w)}日<br>退職日 ${w.resignationDate||"未設定"}</div>
+    <div class="preset-setting">${(w.presets||[]).map(p=>`<span class="preset-chip">${p[0]}〜${p[1]}</span>`).join("")||'<span class="note">勤務時間未登録</span>'}</div>
+    <div id="edit_${k}">
+     <div class="field"><label>時給</label><input id="rate_${k}" type="number" value="${w.rate}"></div>
+     <div class="field"><label>交通費</label><input id="transport_${k}" type="number" value="${w.transport}"></div>
+     <div class="field"><label>締め日</label><input id="closing_${k}" type="number" value="${w.closing||31}"></div>
+     <div class="field"><label>給料日（即払い0）</label><input id="payday_${k}" type="number" value="${w.payday}"></div>
+     <div class="field"><label>入社日</label><input id="hire_${k}" type="date" value="${w.hire||""}"></div>
+     <div class="field"><label>退職日</label><input id="resignationDate_${k}" type="date" value="${w.resignationDate||""}"></div>
+     <div class="field"><label>週の所定勤務日数</label><input id="days_${k}" type="number" min="1" max="5" value="${w.days||3}"></div>
+     <div class="field"><label>有給1日あたりの時間</label><input id="paidHours_${k}" type="number" step="0.25" value="${w.paidHours||0}"></div>
+     <div class="field"><label>即払い</label><input id="instant_${k}" type="checkbox" ${w.instant?"checked":""}></div>
+     <div class="note">勤務時間の登録・編集</div>
+     <div id="presetEdit_${k}">${(w.presets||[]).map((p,i)=>`<div class="field"><input id="ps_${k}_${i}" value="${p[0]}〜${p[1]}"><button class="del" onclick="removePreset('${k}',${i})">削除</button></div>`).join("")}</div>
+     <div class="actions">
+      <button class="secondary" onclick="addPreset('${k}')">＋ 時間を追加</button>
+      <button class="primary" onclick="saveEmployer('${k}')">この勤務先を保存</button>
+     </div>
+    </div>
+   </div>
+  </div>`;
  }).join("");
  addCalendarImportControls();
 }
-function toggleEdit(k){document.getElementById("edit_"+k).classList.toggle("hidden")}
+function toggleEdit(k){
+ const details=document.getElementById("details_"+k);
+ const button=document.getElementById("editButton_"+k);
+ if(!details||!button)return;
+ const open=details.classList.toggle("hidden")===false;
+ button.textContent=open?"閉じる":"編集";
+}
 function updateGroupEmployers(k,callback){employerGroup(k).ids.forEach(id=>callback(employers[id]))}
-function removePreset(k,i){updateGroupEmployers(k,w=>w.presets.splice(i,1));save();renderSettings();document.getElementById("edit_"+k).classList.remove("hidden")}
-function addPreset(k){const t=prompt("勤務時間を入力（例 16:00〜21:45）");if(!t)return;const p=t.split(/[〜~\-]/).map(x=>x.trim());if(p.length!==2||!p.every(x=>/^\d{1,2}:\d{2}$/.test(x))){alert("16:00〜21:45 の形式で入力してね");return}updateGroupEmployers(k,w=>w.presets.push([...p]));save();renderSettings();document.getElementById("edit_"+k).classList.remove("hidden")}
+function removePreset(k,i){updateGroupEmployers(k,w=>w.presets.splice(i,1));save();renderSettings();document.getElementById("details_"+k)?.classList.remove("hidden");const button=document.getElementById("editButton_"+k);if(button)button.textContent="閉じる"}
+function addPreset(k){const t=prompt("勤務時間を入力（例 16:00〜21:45）");if(!t)return;const p=t.split(/[〜~\-]/).map(x=>x.trim());if(p.length!==2||!p.every(x=>/^\d{1,2}:\d{2}$/.test(x))){alert("16:00〜21:45 の形式で入力してね");return}updateGroupEmployers(k,w=>w.presets.push([...p]));save();renderSettings();document.getElementById("details_"+k)?.classList.remove("hidden");const button=document.getElementById("editButton_"+k);if(button)button.textContent="閉じる"}
 function saveEmployer(k){const g=employerGroup(k),values={rate:Number(document.getElementById("rate_"+k).value),transport:Number(document.getElementById("transport_"+k).value),closing:Number(document.getElementById("closing_"+k).value),payday:Number(document.getElementById("payday_"+k).value),hire:document.getElementById("hire_"+k).value,resignationDate:document.getElementById("resignationDate_"+k).value,days:Number(document.getElementById("days_"+k).value),paidHours:Number(document.getElementById("paidHours_"+k).value),instant:document.getElementById("instant_"+k).checked};g.ids.forEach(id=>Object.assign(employers[id],values));save();renderAll();alert("保存したよ")}
 function toggleNewEmployer(){document.getElementById("newEmployer").classList.toggle("hidden")}
 function createEmployer(){const id="wp_custom_"+Date.now(),emoji=document.getElementById("newEmoji").value||"⚪";employers[id]={emoji,rate:Number(document.getElementById("newRate").value),transport:Number(document.getElementById("newTransport").value),closing:Number(document.getElementById("newClosing").value),payday:Number(document.getElementById("newPayday").value),hire:document.getElementById("newHire").value,resignationDate:"",days:Number(document.getElementById("newDays").value),instant:document.getElementById("newInstant").checked,paidHours:Number(document.getElementById("newPaidHours").value||0),presets:[]};save();document.getElementById("newEmployer").classList.add("hidden");renderAll()}
