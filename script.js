@@ -1,4 +1,3 @@
-
 const SUPABASE_URL="https://zqifjvvmfmeibfufpcln.supabase.co";
 const SUPABASE_KEY="sb_publishable_ou-wjxtBZF8o73bVSg65vA_9sSCkiyF";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -152,9 +151,11 @@ function installCalendarAppearance(){
    white-space:nowrap!important;
   }
   #summary #paidSummary .paid-table th:nth-child(-n+4),
-  #summary #paidSummary .paid-table td:nth-child(-n+4){width:11%!important}
+  #summary #paidSummary .paid-table td:nth-child(-n+4){width:11.11%!important}
   #summary #paidSummary .paid-table th:last-child,
-  #summary #paidSummary .paid-table td:last-child{width:56%!important;font-size:9px!important}
+  #summary #paidSummary .paid-table td:last-child{width:55.56%!important;font-size:9px!important}
+  #summary #paidSummary .paid-table th:last-child,
+  #summary #paidSummary .paid-table td:last-child{white-space:nowrap!important}
   #summary #paidSummary .paid-next-cell{text-align:left!important;white-space:nowrap!important;font-size:9px!important}
 
   /* 勤務先設定：勤務先ごとの縦間隔をさらに圧縮 */
