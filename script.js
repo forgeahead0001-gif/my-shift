@@ -135,8 +135,14 @@ function installCalendarAppearance(){
    #summary .summary-value{font-size:15px!important}
   }
 
+  #summary #paidSummary{
+   width:100%!important;
+   min-width:0!important;
+   overflow:visible!important;
+  }
   #summary #paidSummary .paid-table{
    width:100%!important;
+   min-width:0!important;
    table-layout:fixed!important;
    border-collapse:collapse!important;
    font-size:10px!important;
@@ -150,13 +156,27 @@ function installCalendarAppearance(){
    vertical-align:middle!important;
    white-space:nowrap!important;
   }
-  #summary #paidSummary .paid-table th:nth-child(-n+4),
-  #summary #paidSummary .paid-table td:nth-child(-n+4){width:11.11%!important}
-  #summary #paidSummary .paid-table th:last-child,
-  #summary #paidSummary .paid-table td:last-child{width:55.56%!important;font-size:9px!important}
-  #summary #paidSummary .paid-table th:last-child,
-  #summary #paidSummary .paid-table td:last-child{white-space:nowrap!important}
-  #summary #paidSummary .paid-next-cell{text-align:left!important;white-space:nowrap!important;font-size:9px!important}
+  #summary #paidSummary .paid-table th:nth-child(1),
+  #summary #paidSummary .paid-table td:nth-child(1),
+  #summary #paidSummary .paid-table th:nth-child(2),
+  #summary #paidSummary .paid-table td:nth-child(2),
+  #summary #paidSummary .paid-table th:nth-child(3),
+  #summary #paidSummary .paid-table td:nth-child(3),
+  #summary #paidSummary .paid-table th:nth-child(4),
+  #summary #paidSummary .paid-table td:nth-child(4){
+   width:15%!important;
+  }
+  #summary #paidSummary .paid-table th:nth-child(5),
+  #summary #paidSummary .paid-table td:nth-child(5){
+   width:40%!important;
+   font-size:9px!important;
+   white-space:nowrap!important;
+  }
+  #summary #paidSummary .paid-table .paid-next-cell{
+   text-align:left!important;
+   white-space:nowrap!important;
+   font-size:9px!important;
+  }
 
   /* 勤務先設定：勤務先ごとの縦間隔をさらに圧縮 */
   #settingsList .employer-setting{
@@ -581,7 +601,7 @@ function renderPaidSummary(){
   const eligibleIds=g.ids.filter(isPaidEmployer),used=shifts.filter(s=>eligibleIds.includes(s.wp)&&isPaidShift(s)).length,info=paidEntitlementInfo(g.w),remaining=Math.max(0,info.granted-used),nextLabel=info.nextDate?`${info.next}日　${info.nextDate.getFullYear()}/${info.nextDate.getMonth()+1}/${info.nextDate.getDate()}付与予定`:"—";
   return`<tr><td><span class="paid-emoji">${employerDotHTML(g.key)}</span></td><td>${info.granted}日</td><td>${used}日</td><td>${remaining}日</td><td class="paid-next-cell">${nextLabel}</td></tr>`;
  }).join("");
- document.getElementById("paidSummary").innerHTML=rows?`<table class="paid-table"><thead><tr><th>勤務先</th><th>付与</th><th>使用</th><th>残り</th><th>次回</th></tr></thead><tbody>${rows}</tbody></table>`:"<p class='note'>有給対象の勤務先なし</p>";
+ document.getElementById("paidSummary").innerHTML=rows?`<table class="paid-table"><colgroup><col style="width:15%"><col style="width:15%"><col style="width:15%"><col style="width:15%"><col style="width:40%"></colgroup><thead><tr><th>勤務先</th><th>付与</th><th>使用</th><th>残り</th><th>次回</th></tr></thead><tbody>${rows}</tbody></table>`:"<p class='note'>有給対象の勤務先なし</p>";
 }
 function renderSettings(){
  document.getElementById("settingsList").innerHTML=employerGroups().map(g=>{
