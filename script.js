@@ -94,10 +94,21 @@ function installCalendarAppearance(){
   #minePaydayDetails .mine-payday-item{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;white-space:nowrap}
   #minePaydayDetails .mine-payday-separator{opacity:.55;flex:0 0 auto}
 
+  /* 給与管理タブの行間・項目の高さをマイシフトと同じにする */
+  #summary .summary-grid{
+   grid-template-columns:1fr;
+   gap:5px;
+  }
+  #summary .summary-item{
+   height:35px;
+   min-height:35px;
+   padding:4px 10px;
+  }
+
   .salary-accordion-toggle{
-   width:100%;display:flex;align-items:center;justify-content:center;gap:7px;
-   padding:11px 14px;margin:10px 0;border:1px solid #dce8df;border-radius:12px;
-   background:#f4f8f4;color:#627b69;font-size:13px;font-weight:600;
+   width:100%;display:flex;align-items:center;justify-content:center;
+   padding:10px 14px;margin:10px 0;border:1px solid #dce8df;border-radius:12px;
+   background:#f4f8f4;color:#627b69;font-size:18px;font-weight:600;
    cursor:pointer;-webkit-tap-highlight-color:transparent;
   }
   .salary-accordion-toggle:active{background:#eaf2eb}
@@ -107,9 +118,9 @@ function installCalendarAppearance(){
    overflow:hidden;max-height:0;opacity:0;
    transition:max-height .35s ease,opacity .25s ease;
   }
-  .salary-accordion-content.is-open{max-height:2000px;opacity:1}
-  #yearlySalaryBody.salary-accordion-content{display:none}
-  #yearlySalaryBody.salary-accordion-content.is-open{display:table-row-group}
+  .salary-accordion-content.is-open{max-height:3000px;opacity:1}
+  #yearlySalaryAccordionContent{width:100%}
+  #yearlySalaryAccordionContent table{width:100%}
   #yearlySalaryBody.is-open tr{animation:salaryRowIn .28s ease both}
   @keyframes salaryRowIn{
    from{opacity:0;transform:translateY(-5px)}
@@ -141,43 +152,69 @@ function ensureSalaryAccordion(){
  const body=document.getElementById("yearlySalaryBody");
  const table=body?.closest("table");
  if(body&&table){
-  body.classList.add("salary-accordion-content");
+  let content=document.getElementById("yearlySalaryAccordionContent");
+
+  if(!content){
+   content=document.createElement("div");
+   content.id="yearlySalaryAccordionContent";
+   content.className="salary-accordion-content";
+   table.parentNode.insertBefore(content,table);
+   content.appendChild(table);
+  }
+
   let button=document.getElementById("yearlySalaryToggle");
   if(!button){
    button=document.createElement("button");
    button.type="button";
    button.id="yearlySalaryToggle";
    button.className="salary-accordion-toggle";
-   button.innerHTML='<span class="salary-accordion-arrow">🔽</span><span>月別一覧を表示</span>';
+   button.innerHTML='<span class="salary-accordion-arrow">🔽</span>';
    button.setAttribute("aria-expanded","false");
-   table.parentNode.insertBefore(button,table);
-   button.onclick=()=>toggleSalaryAccordion("yearlySalaryBody");
+   content.parentNode.insertBefore(button,content);
+   button.onclick=()=>toggleSalaryAccordion("yearlySalaryAccordionContent");
   }
-  closeSalaryAccordion("yearlySalaryBody");
+
+  closeSalaryAccordion("yearlySalaryAccordionContent");
  }
 }
 function toggleSalaryAccordion(id){
  const content=document.getElementById(id);
- const button=document.getElementById(id==="salaryDetails"?"salaryDetailsToggle":"yearlySalaryToggle");
+ const isYearly=id==="yearlySalaryAccordionContent";
+ const button=document.getElementById(isYearly?"yearlySalaryToggle":"salaryDetailsToggle");
  if(!content||!button)return;
+
  const open=!content.classList.contains("is-open");
  content.classList.toggle("is-open",open);
  button.setAttribute("aria-expanded",String(open));
- const label=button.querySelector("span:last-child");
- if(label)label.textContent=id==="salaryDetails"?(open?"勤務先別の内訳を閉じる":"勤務先別の内訳を表示"):(open?"月別一覧を閉じる":"月別一覧を表示");
- const arrow=button.querySelector(".salary-accordion-arrow");
- if(arrow)arrow.textContent=open?"🔼":"🔽";
+
+ if(isYearly){
+  const arrow=button.querySelector(".salary-accordion-arrow");
+  if(arrow)arrow.textContent=open?"🔼":"🔽";
+ }else{
+  const label=button.querySelector("span:last-child");
+  if(label)label.textContent=open?"勤務先別の内訳を閉じる":"勤務先別の内訳を表示";
+  const arrow=button.querySelector(".salary-accordion-arrow");
+  if(arrow)arrow.textContent=open?"🔼":"🔽";
+ }
 }
 function closeSalaryAccordion(id){
+ const isYearly=id==="yearlySalaryAccordionContent";
  const content=document.getElementById(id);
- const button=document.getElementById(id==="salaryDetails"?"salaryDetailsToggle":"yearlySalaryToggle");
+ const button=document.getElementById(isYearly?"yearlySalaryToggle":"salaryDetailsToggle");
  if(!content||!button)return;
+
  content.classList.remove("is-open");
  button.setAttribute("aria-expanded","false");
- const label=button.querySelector("span:last-child");
- if(label)label.textContent=id==="salaryDetails"?"勤務先別の内訳を表示":"月別一覧を表示";
- const arrow=button.querySelector(".salary-accordion-arrow");
- if(arrow)arrow.textContent="🔽";
+
+ if(isYearly){
+  const arrow=button.querySelector(".salary-accordion-arrow");
+  if(arrow)arrow.textContent="🔽";
+ }else{
+  const label=button.querySelector("span:last-child");
+  if(label)label.textContent="勤務先別の内訳を表示";
+  const arrow=button.querySelector(".salary-accordion-arrow");
+  if(arrow)arrow.textContent="🔽";
+ }
 }
 
 /* 日本の祝日 */
