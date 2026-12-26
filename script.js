@@ -70,6 +70,15 @@ function yen(n){return "¥"+Math.round(n||0).toLocaleString("ja-JP")}
 function dateKey(y,m,d){return y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0")}
 function parseTime(t){if(typeof t!=="string"||!t.includes(":"))return NaN;let [h,m]=t.split(":").map(Number);return h*60+m}
 
+/* シフトを開始時刻の早い順に並べる */
+function shiftStartSort(a,b){
+ const timeA=isPaidShift(a)?-1:parseTime(a.start);
+ const timeB=isPaidShift(b)?-1:parseTime(b.start);
+ const validA=Number.isFinite(timeA)?timeA:Infinity;
+ const validB=Number.isFinite(timeB)?timeB:Infinity;
+ return validA-validB;
+}
+
 function employerDotColor(wp){
  const emoji=String(emp(wp).emoji||"");
  const colors={"🟣":"#9b75d1","🩷":"#e98bb5","🩵":"#72b9d2","🟢":"#70ad83","🔴":"#d97878","⚫️":"#687078","⚫":"#687078","🟡":"#e4bd58","🟠":"#e69a55","🔵":"#6e9bd2","🟤":"#a98265","⚪":"#aab5ad"};
@@ -463,7 +472,8 @@ function renderCalendar(){
   if(day<1||day>last){html+=`<div class="day empty" aria-hidden="true" style="grid-column:${col};grid-row:${row}"></div>`;continue}
   const key=dateKey(y,m,day),list=shifts.filter(s=>s.date===key),holidayName=getJapaneseHolidayName(key),hasInstant=list.some(isInstantShift),hasPayday=paydayDates.has(key),hasMoney=hasInstant||hasPayday;
   const dayMarker=holidayName?`<span class="day-holiday" style="font-size:8px;line-height:1.2;color:#c77b76;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;text-align:left">${escapeHTML(holidayName)}</span>`:hasMoney?'<span class="day-money">💰</span>':"";
-  const dotItems=[...new Set(list.map(s=>s.wp))].map(employerDotHTML).join("");
+  const sortedList=[...list].sort(shiftStartSort);
+  const dotItems=[...new Set(sortedList.map(s=>s.wp))].map(employerDotHTML).join("");
   const eventDots=eventsOnDate(key).map(()=>'<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#aab5ad"></span>').join("");
   html+=`<button type="button" class="day ${selectedDate===key?"selected":""} ${today===key?"today":""} ${hasPayday?"payday":""} ${hasInstant?"instant-day":""}" style="grid-column:${col};grid-row:${row}" onclick="selectDay('${key}')"><div class="daytop" style="display:flex;align-items:center;gap:3px;min-width:0"><span class="daynum">${day}</span>${dayMarker}</div><div class="dot">${dotItems}${eventDots}</div></button>`;
  }
@@ -472,8 +482,8 @@ function renderCalendar(){
 function selectDay(key){const now=Date.now(),isDoubleTap=lastDayTapKey===key&&(now-lastDayTapTime)<=DOUBLE_TAP_INTERVAL;selectedDate=key;if(isDoubleTap){lastDayTapKey=null;lastDayTapTime=0}else{lastDayTapKey=key;lastDayTapTime=now}renderCalendar();if(isDoubleTap){document.getElementById("addShiftArea").classList.add("open");document.getElementById("addShiftButton").textContent="− シフト追加を閉じる";openDaySheet()}else closeDaySheet()}
 
 function renderDailySummary(){
- const list=shifts.filter(s=>s.date===selectedDate).filter(isValidPaidShift),totalHours=list.reduce((sum,s)=>sum+hours(s),0),totalPay=list.reduce((sum,s)=>sum+pay(s),0),events=eventsOnDate(selectedDate);
- const shiftDetails=list.length?list.map(s=>{const time=isPaidShift(s)?"有給":s.start+"〜"+s.end;return`<div class="daily-breakdown-row"><span>${employerDotHTML(s.wp)}</span><span class="daily-breakdown-info">${time}</span><span class="daily-breakdown-pay">${yen(pay(s))}</span><button type="button" class="daily-breakdown-delete" onclick="removeShift('${s.id}')">削除</button></div>`}).join(""):'<span class="daily-empty">勤務なし</span>';
+ const list=shifts.filter(s=>s.date===selectedDate).filter(isValidPaidShift),sortedList=[...list].sort(shiftStartSort),totalHours=list.reduce((sum,s)=>sum+hours(s),0),totalPay=list.reduce((sum,s)=>sum+pay(s),0),events=eventsOnDate(selectedDate);
+ const shiftDetails=sortedList.length?sortedList.map(s=>{const time=isPaidShift(s)?"有給":s.start+"〜"+s.end;return`<div class="daily-breakdown-row"><span>${employerDotHTML(s.wp)}</span><span class="daily-breakdown-info">${time}</span><span class="daily-breakdown-pay">${yen(pay(s))}</span><button type="button" class="daily-breakdown-delete" onclick="removeShift('${s.id}')">削除</button></div>`}).join(""):'<span class="daily-empty">勤務なし</span>';
  const eventDetails=events.map(e=>`<div class="daily-breakdown-row"><span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#aab5ad"></span></span><span class="daily-breakdown-info">${calendarEventTime(e)}　${escapeHTML(e.title)}</span></div>`).join("");
  document.getElementById("dailySummary").innerHTML=`<div class="daily-summary"><div class="daily-total" style="text-align:center"><div class="daily-total-value">${totalHours.toFixed(1)}時間</div><div class="daily-total-value">${yen(totalPay)}</div></div><div class="daily-breakdown">${shiftDetails}${eventDetails}</div></div>`;
 }
