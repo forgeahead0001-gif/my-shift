@@ -80,10 +80,10 @@ function installCalendarAppearance(){
  style.textContent=`
   .employer-dot{display:inline-block;font-size:14px;line-height:1;vertical-align:middle;flex:0 0 auto}
   .day .dot{display:flex;align-items:center;gap:3px;min-height:13px;padding-left:2px;white-space:nowrap;overflow:hidden}
-  .day-money{font-size:11px;line-height:1}
   .day.payday,.day.instant-day{background:#fff9df!important}
   .day.payday.today,.day.instant-day.today{background:#fff9df!important}
   .day.payday.selected,.day.instant-day.selected{background:#fff2bd!important;border:2px solid #82b696}
+  .day-pay-amount{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8px;line-height:1.15;font-weight:700;color:#8b7650;flex:1;text-align:right}
   .employer-setting .employer-head .employer-dot{font-size:16px}
   .preset-emoji .employer-dot,.paid-emoji .employer-dot{font-size:15px}
   .salary-payday-details{display:none!important}
@@ -429,8 +429,24 @@ function calendarEventTime(e){if(e.allDay||e.start==="終日")return"終日";if(
 function addCalendarImportControls(){const panel=document.querySelector("#settings .panel");if(!panel||document.getElementById("calendarImportPanel"))return;const box=document.createElement("div");box.id="calendarImportPanel";box.className="panel";box.innerHTML=`<h3>iPhoneカレンダー連携</h3><div class="note">同期ボタンでiPhoneカレンダーとマイシフトの予定を連携します。iPhoneカレンダーの予定は給与計算には含まれません。</div><div class="actions"><button class="primary" type="button" onclick="manualSync()">同期</button></div><div class="note" style="margin-top:9px">同期にはiPhoneのショートカット「${CALENDAR_SYNC_SHORTCUT}」を使用します。</div>`;panel.parentNode.insertBefore(box,panel.nextSibling)}
 function paydayEmployersInMonth(year,month){
  const previousMonth=new Date(year,month-2,1),workYear=previousMonth.getFullYear(),workMonth=previousMonth.getMonth()+1,workKey=dateKey(workYear,workMonth,1).slice(0,7),workList=shiftsInMonth(workKey),result=[];
- employerGroups().forEach(g=>{if(g.w.instant||Number(g.w.payday||0)<=0)return;const arr=groupShifts(g,workList).filter(isValidPaidShift);if(!arr.length)return;const amount=arr.reduce((sum,s)=>sum+pay(s),0);if(amount<=0)return;const date=getPaydayDateForWorkMonth(workYear,workMonth,g.w);if(date)result.push({date,key:g.key,group:g,amount})});
+ employerGroups().forEach(g=>{
+  if(g.w.instant||Number(g.w.payday||0)<=0)return;
+  const date=getPaydayDateForWorkMonth(workYear,workMonth,g.w);
+  if(!date)return;
+  const payoutMonth=date.slice(0,7);
+  if(g.w.resignationDate&&payoutMonth>g.w.resignationDate.slice(0,7))return;
+  const arr=groupShifts(g,workList).filter(isValidPaidShift);
+  if(!arr.length)return;
+  const gross=arr.reduce((sum,s)=>sum+pay(s),0);
+  const amount=Math.round(gross*(g.ids.includes("wp_sbs")?0.842:1));
+  if(amount>0)result.push({date,key:g.key,group:g,amount});
+ });
  return result.sort((a,b)=>a.date.localeCompare(b.date));
+}
+function calendarPayAmount(date){
+ const fixedAmount=paydayEmployersInMonth(Number(date.slice(0,4)),Number(date.slice(5,7))).filter(item=>item.date===date).reduce((sum,item)=>sum+item.amount,0);
+ const instantAmount=shifts.filter(s=>s.date===date&&isInstantShift(s)&&isValidPaidShift(s)).reduce((sum,s)=>sum+pay(s),0);
+ return fixedAmount+instantAmount;
 }
 function renderCalendar(){
  const y=viewDate.getFullYear(),m=viewDate.getMonth()+1;
@@ -440,12 +456,13 @@ function renderCalendar(){
  for(let slot=0;slot<42;slot++){
   const day=slot-first+1,col=slot%7+1,row=Math.floor(slot/7)+2;
   if(day<1||day>last){html+=`<div class="day empty" aria-hidden="true" style="grid-column:${col};grid-row:${row}"></div>`;continue}
-  const key=dateKey(y,m,day),list=shifts.filter(s=>s.date===key),holidayName=getJapaneseHolidayName(key),hasInstant=list.some(isInstantShift),hasPayday=paydayDates.has(key),hasMoney=hasInstant||hasPayday;
-  const dayMarker=holidayName?`<span class="day-holiday" style="font-size:8px;line-height:1.2;color:#c77b76;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;text-align:left">${escapeHTML(holidayName)}</span>`:hasMoney?'<span class="day-money">💰</span>':"";
+  const key=dateKey(y,m,day),list=shifts.filter(s=>s.date===key),holidayName=getJapaneseHolidayName(key),hasInstant=list.some(isInstantShift),hasPayday=paydayDates.has(key),amount=calendarPayAmount(key);
+  const dayMarker=holidayName?`<span class="day-holiday" style="font-size:8px;line-height:1.2;color:#c77b76;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;text-align:left">${escapeHTML(holidayName)}</span>`:"";
+  const amountMarker=amount>0?`<span class="day-pay-amount">${yen(amount)}</span>`:"";
   const sortedList=[...list].sort(shiftStartSort);
   const dotItems=[...new Set(sortedList.map(s=>s.wp))].map(employerDotHTML).join("");
   const eventDots=eventsOnDate(key).map(()=>'<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#aab5ad"></span>').join("");
-  html+=`<button type="button" class="day ${selectedDate===key?"selected":""} ${today===key?"today":""} ${hasPayday?"payday":""} ${hasInstant?"instant-day":""}" style="grid-column:${col};grid-row:${row}" onclick="selectDay('${key}')"><div class="daytop" style="display:flex;align-items:center;gap:3px;min-width:0"><span class="daynum">${day}</span>${dayMarker}</div><div class="dot">${dotItems}${eventDots}</div></button>`;
+  html+=`<button type="button" class="day ${selectedDate===key?"selected":""} ${today===key?"today":""} ${hasPayday?"payday":""} ${hasInstant?"instant-day":""}" style="grid-column:${col};grid-row:${row}" onclick="selectDay('${key}')"><div class="daytop" style="display:flex;align-items:center;gap:3px;min-width:0"><span class="daynum">${day}</span>${dayMarker}${amountMarker}</div><div class="dot">${dotItems}${eventDots}</div></button>`;
  }
  document.getElementById("calendar").innerHTML=html;renderDayPanel();renderDailySummary();renderMonthTotals();
 }
