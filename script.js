@@ -83,7 +83,22 @@ function installCalendarAppearance(){
   .day.payday,.day.instant-day{background:#fff9df!important}
   .day.payday.today,.day.instant-day.today{background:#fff9df!important}
   .day.payday.selected,.day.instant-day.selected{background:#fff2bd!important;border:2px solid #82b696}
-  .day-pay-amount{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8px;line-height:1.15;font-weight:700;color:#8b7650;flex:1;text-align:right}
+  .day .daytop{flex-wrap:wrap!important;row-gap:1px!important}
+  .day-pay-amount{
+   display:block!important;
+   flex:0 0 100%!important;
+   width:100%!important;
+   min-width:0!important;
+   box-sizing:border-box!important;
+   overflow:visible!important;
+   text-overflow:clip!important;
+   white-space:nowrap!important;
+   font-size:8px!important;
+   line-height:1.15!important;
+   font-weight:700!important;
+   color:#8b7650!important;
+   text-align:left!important;
+  }
   .employer-setting .employer-head .employer-dot{font-size:16px}
   .preset-emoji .employer-dot,.paid-emoji .employer-dot{font-size:15px}
   .salary-payday-details{display:none!important}
