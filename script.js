@@ -6,6 +6,7 @@ const CALENDAR_KEY="myShiftCalendarEvents_v1";
 const CALENDAR_SYNC_SHORTCUT="マイシフト同期";
 const NO_PAID_IDS=["wp_wakashachiya","wp_torisan"];
 const CLOUD_ROW={shift_date:"2000-01-01",employer:"__APP_DATA__",start_time:"00:00",end_time:"00:00"};
+const WEEKDAYS=["日","月","火","水","木","金","土"];
 let currentUser=null,syncTimer=null,syncQueue=Promise.resolve(),loadingUserId=null,lastLoadedUserId=null,syncRevision=0,isApplyingCloud=false,calendarEvents=[];
 function setAuthMessage(message,isError=false){const el=document.getElementById("authMessage");el.textContent=message;el.classList.toggle("error",isError)}
 function setSyncStatus(message,isError=false){const el=document.getElementById("syncStatus");if(!el)return;el.textContent=message;el.style.color=isError?"#bd7770":"#829387"}
@@ -17,7 +18,8 @@ document.getElementById("loginForm").addEventListener("submit",login);
 ["loginEmail","loginPassword"].forEach(id=>{const field=document.getElementById(id);field.addEventListener("focus",()=>{field.style.webkitUserSelect="text";field.style.userSelect="text"})});
 async function logout(){if(!confirm("ログアウトしますか？"))return;try{await flushCloudSave();const {error}=await supabaseClient.auth.signOut();if(error)throw error;currentUser=null;lastLoadedUserId=null;showLogin("ログアウトしました")}catch(error){alert("ログアウト時にエラーが発生しました："+error.message)}}
 function localSnapshot(){return JSON.stringify({employers,shifts})}
-function restoreCloudData(cloudData){if(!cloudData||typeof cloudData!=="object"||!cloudData.employers||!Array.isArray(cloudData.shifts))return false;try{localStorage.setItem(KEY+"_before_cloud_"+Date.now(),localSnapshot())}catch(e){}isApplyingCloud=true;try{employers={...cloudData.employers};Object.keys(defaults).forEach(k=>{if(!employers[k])employers[k]=JSON.parse(JSON.stringify(defaults[k]));else employers[k]={...defaults[k],...employers[k],presets:employers[k].presets||defaults[k].presets}});shifts=cloudData.shifts.filter(s=>s&&s.date&&s.wp);data={employers,shifts};try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}renderAll()}finally{isApplyingCloud=false}return true}
+function normalizePresets(presets){return(Array.isArray(presets)?presets:[]).map(p=>{if(Array.isArray(p))return[String(p[0]||""),String(p[1]||""),Array.isArray(p[2])?p[2].map(Number).filter(d=>d>=0&&d<=6):[]];if(p&&typeof p==="object")return[String(p.start||p[0]||""),String(p.end||p[1]||""),Array.isArray(p.days)?p.days.map(Number).filter(d=>d>=0&&d<=6):[]];return null}).filter(p=>p&&p[0]&&p[1])}
+function restoreCloudData(cloudData){if(!cloudData||typeof cloudData!=="object"||!cloudData.employers||!Array.isArray(cloudData.shifts))return false;try{localStorage.setItem(KEY+"_before_cloud_"+Date.now(),localSnapshot())}catch(e){}isApplyingCloud=true;try{employers={...cloudData.employers};Object.keys(defaults).forEach(k=>{if(!employers[k])employers[k]=JSON.parse(JSON.stringify(defaults[k]));else employers[k]={...defaults[k],...employers[k],presets:normalizePresets(employers[k].presets||defaults[k].presets)}});Object.keys(employers).forEach(k=>{employers[k].presets=normalizePresets(employers[k].presets)});shifts=cloudData.shifts.filter(s=>s&&s.date&&s.wp);data={employers,shifts};try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}renderAll()}finally{isApplyingCloud=false}return true}
 async function handleSignedInUser(user){if(!user||loadingUserId===user.id||lastLoadedUserId===user.id)return;loadingUserId=user.id;currentUser=user;showApp(user);setSyncStatus("クラウドデータを読み込み中…");try{const {data:row,error}=await supabaseClient.from("shifts").select("app_data").eq("user_id",user.id).maybeSingle();if(error)throw error;if(row&&row.app_data){if(!restoreCloudData(row.app_data))throw new Error("クラウドデータの形式を確認できませんでした");lastLoadedUserId=user.id;setSyncStatus("クラウドから読み込みました")}else{setSyncStatus("初回データをクラウドに保存中…");await saveCloudNow(user.id);lastLoadedUserId=user.id;setSyncStatus("クラウド同期済み")}await refreshCalendarEventsFromCloud(false)}catch(error){lastLoadedUserId=null;setSyncStatus("同期エラー："+(error.message||"通信に失敗しました"),true)}finally{loadingUserId=null}}
 async function saveCloudNow(userId){if(!userId||!currentUser||currentUser.id!==userId)return;const payload={user_id:userId,shift_date:CLOUD_ROW.shift_date,employer:CLOUD_ROW.employer,start_time:CLOUD_ROW.start_time,end_time:CLOUD_ROW.end_time,app_data:{employers:JSON.parse(JSON.stringify(employers)),shifts:JSON.parse(JSON.stringify(shifts))}};const {error}=await supabaseClient.from("shifts").upsert(payload,{onConflict:"user_id"});if(error)throw error}
 function scheduleCloudSave(){if(!currentUser||isApplyingCloud)return;syncRevision++;clearTimeout(syncTimer);setSyncStatus("変更を保存しました。クラウド同期待機中…");syncTimer=setTimeout(()=>{const userId=currentUser?.id;if(!userId)return;const revision=syncRevision;syncQueue=syncQueue.then(async()=>{if(!currentUser||currentUser.id!==userId)return;try{await saveCloudNow(userId);if(revision===syncRevision)setSyncStatus("クラウド同期済み")}catch(error){setSyncStatus("クラウド同期失敗："+(error.message||"保存エラー")+"。端末内にはデータが保持されています。",true)}})},600)}
@@ -45,7 +47,8 @@ const defaults={
 let data;try{data=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){data=null}
 if(!data)data={employers:{},shifts:[]};
 data.employers=data.employers||{};
-Object.keys(defaults).forEach(k=>{if(!data.employers[k])data.employers[k]=JSON.parse(JSON.stringify(defaults[k]));else data.employers[k]={...defaults[k],...data.employers[k],presets:data.employers[k].presets||defaults[k].presets}});
+Object.keys(defaults).forEach(k=>{if(!data.employers[k])data.employers[k]=JSON.parse(JSON.stringify(defaults[k]));else data.employers[k]={...defaults[k],...data.employers[k],presets:normalizePresets(data.employers[k].presets||defaults[k].presets)}});
+Object.keys(data.employers).forEach(k=>{data.employers[k].presets=normalizePresets(data.employers[k].presets)});
 data.shifts=data.shifts||[];
 let employers=data.employers,shifts=data.shifts;
 try{calendarEvents=JSON.parse(localStorage.getItem(CALENDAR_KEY)||"[]");if(!Array.isArray(calendarEvents))calendarEvents=[]}catch(e){calendarEvents=[]}
@@ -60,19 +63,8 @@ function emp(k){return employers[k]||{emoji:"⚪",rate:0,transport:0,presets:[]}
 function yen(n){return "¥"+Math.round(n||0).toLocaleString("ja-JP")}
 function dateKey(y,m,d){return y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0")}
 function parseTime(t){if(typeof t!=="string"||!t.includes(":"))return NaN;let [h,m]=t.split(":").map(Number);return h*60+m}
-/* シフトを開始時刻の早い順に並べる */
-function shiftStartSort(a,b){
- const timeA=isPaidShift(a)?-1:parseTime(a.start);
- const timeB=isPaidShift(b)?-1:parseTime(b.start);
- const validA=Number.isFinite(timeA)?timeA:Infinity;
- const validB=Number.isFinite(timeB)?timeB:Infinity;
- return validA-validB;
-}
-function employerDotColor(wp){
- const emoji=String(emp(wp).emoji||"");
- const colors={"🟣":"#9b75d1","🩷":"#e98bb5","🩵":"#72b9d2","🟢":"#70ad83","🔴":"#d97878","⚫️":"#687078","⚫":"#687078","🟡":"#e4bd58","🟠":"#e69a55","🔵":"#6e9bd2","🟤":"#a98265","⚪":"#aab5ad"};
- return colors[emoji]||"#8b9b90";
-}
+function shiftStartSort(a,b){const timeA=isPaidShift(a)?-1:parseTime(a.start),timeB=isPaidShift(b)?-1:parseTime(b.start),validA=Number.isFinite(timeA)?timeA:Infinity,validB=Number.isFinite(timeB)?timeB:Infinity;return validA-validB}
+function employerDotColor(wp){const emoji=String(emp(wp).emoji||"");const colors={"🟣":"#9b75d1","🩷":"#e98bb5","🩵":"#72b9d2","🟢":"#70ad83","🔴":"#d97878","⚫️":"#687078","⚫":"#687078","🟡":"#e4bd58","🟠":"#e69a55","🔵":"#6e9bd2","🟤":"#a98265","⚪":"#aab5ad"};return colors[emoji]||"#8b9b90"}
 function employerDotHTML(wp){return `<span class="employer-dot" style="color:${employerDotColor(wp)}">●</span>`}
 function installCalendarAppearance(){
  if(document.getElementById("calendarAppearanceStyle"))return;
@@ -84,155 +76,43 @@ function installCalendarAppearance(){
   .day.payday.today,.day.instant-day.today{background:#fff9df!important}
   .day.payday.selected,.day.instant-day.selected{background:#fff2bd!important;border:2px solid #82b696}
   .day .daytop{flex-wrap:wrap!important;row-gap:1px!important}
-  .day-pay-amount{
-   display:block!important;
-   flex:0 0 100%!important;
-   width:100%!important;
-   min-width:0!important;
-   box-sizing:border-box!important;
-   overflow:visible!important;
-   text-overflow:clip!important;
-   white-space:nowrap!important;
-   font-size:8px!important;
-   line-height:1.15!important;
-   font-weight:700!important;
-   color:#8b7650!important;
-   text-align:left!important;
-  }
+  .day-pay-amount{display:block!important;flex:0 0 100%!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;font-size:8px!important;line-height:1.15!important;font-weight:700!important;color:#8b7650!important;text-align:left!important}
   .employer-setting .employer-head .employer-dot{font-size:16px}
   .preset-emoji .employer-dot,.paid-emoji .employer-dot{font-size:15px}
   .salary-payday-details{display:none!important}
   #minePaydayDetails{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center;gap:5px;white-space:nowrap;overflow-x:auto;max-width:100%;font-size:12px}
   #minePaydayDetails .mine-payday-item{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;white-space:nowrap}
   #minePaydayDetails .mine-payday-separator{opacity:.55;flex:0 0 auto}
-  #summary .summary-grid{
-   display:grid!important;
-   grid-template-columns:repeat(2,minmax(0,1fr))!important;
-   gap:8px!important;
-   width:100%!important;
-  }
-  #summary .summary-item{
-   display:flex!important;
-   flex-direction:column!important;
-   justify-content:space-between!important;
-   min-width:0!important;
-   min-height:76px!important;
-   height:auto!important;
-   padding:11px 9px!important;
-   overflow:hidden!important;
-   box-sizing:border-box!important;
-  }
-  #summary .summary-label{
-   display:block!important;
-   margin:0!important;
-   padding:0!important;
-   font-size:11px!important;
-   line-height:1.5!important;
-  }
-  #summary .summary-value{
-   display:block!important;
-   width:100%!important;
-   margin:6px 0 0!important;
-   padding:0!important;
-   font-size:17px!important;
-   line-height:1.4!important;
-   font-weight:bold!important;
-   white-space:normal!important;
-   overflow-wrap:anywhere!important;
-   word-break:break-word!important;
-  }
-  @media(max-width:380px){
-   #summary .summary-grid{gap:7px!important}
-   #summary .summary-item{min-height:72px!important;padding:10px 8px!important}
-   #summary .summary-value{font-size:15px!important}
-  }
-  #summary #paidSummary{
-   width:100%!important;
-   min-width:0!important;
-   overflow:visible!important;
-  }
-  #summary #paidSummary .paid-table{
-   width:100%!important;
-   min-width:0!important;
-   table-layout:fixed!important;
-   border-collapse:collapse!important;
-   font-size:10px!important;
-  }
-  #summary #paidSummary .paid-table th,
-  #summary #paidSummary .paid-table td{
-   box-sizing:border-box!important;
-   padding:3px 2px!important;
-   line-height:1.15!important;
-   text-align:left!important;
-   vertical-align:middle!important;
-   white-space:nowrap!important;
-  }
-  #summary #paidSummary .paid-table th:nth-child(1),
-  #summary #paidSummary .paid-table td:nth-child(1),
-  #summary #paidSummary .paid-table th:nth-child(2),
-  #summary #paidSummary .paid-table td:nth-child(2),
-  #summary #paidSummary .paid-table th:nth-child(3),
-  #summary #paidSummary .paid-table td:nth-child(3),
-  #summary #paidSummary .paid-table th:nth-child(4),
-  #summary #paidSummary .paid-table td:nth-child(4){
-   width:15%!important;
-  }
-  #summary #paidSummary .paid-table th:nth-child(5),
-  #summary #paidSummary .paid-table td:nth-child(5){
-   width:40%!important;
-   font-size:9px!important;
-   white-space:nowrap!important;
-  }
-  #summary #paidSummary .paid-table .paid-next-cell{
-   text-align:left!important;
-   white-space:nowrap!important;
-   font-size:9px!important;
-  }
-  /* 勤務先設定：勤務先ごとの縦間隔をさらに圧縮 */
-  #settingsList .employer-setting{
-   margin:0 0 2px!important;
-   padding:3px 8px!important;
-  }
-  #settingsList .employer-setting .employer-head{
-   margin:0!important;
-   padding:0!important;
-   min-height:19px!important;
-   line-height:1.05!important;
-  }
+  #summary .summary-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;width:100%!important}
+  #summary .summary-item{display:flex!important;flex-direction:column!important;justify-content:space-between!important;min-width:0!important;min-height:76px!important;height:auto!important;padding:11px 9px!important;overflow:hidden!important;box-sizing:border-box!important}
+  #summary .summary-label{display:block!important;margin:0!important;padding:0!important;font-size:11px!important;line-height:1.5!important}
+  #summary .summary-value{display:block!important;width:100%!important;margin:6px 0 0!important;padding:0!important;font-size:17px!important;line-height:1.4!important;font-weight:bold!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important}
+  @media(max-width:380px){#summary .summary-grid{gap:7px!important}#summary .summary-item{min-height:72px!important;padding:10px 8px!important}#summary .summary-value{font-size:15px!important}}
+  #summary #paidSummary{width:100%!important;min-width:0!important;overflow:visible!important}
+  #summary #paidSummary .paid-table{width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:collapse!important;font-size:10px!important}
+  #summary #paidSummary .paid-table th,#summary #paidSummary .paid-table td{box-sizing:border-box!important;padding:3px 2px!important;line-height:1.15!important;text-align:left!important;vertical-align:middle!important;white-space:nowrap!important}
+  #summary #paidSummary .paid-table th:nth-child(1),#summary #paidSummary .paid-table td:nth-child(1),#summary #paidSummary .paid-table th:nth-child(2),#summary #paidSummary .paid-table td:nth-child(2),#summary #paidSummary .paid-table th:nth-child(3),#summary #paidSummary .paid-table td:nth-child(3),#summary #paidSummary .paid-table th:nth-child(4),#summary #paidSummary .paid-table td:nth-child(4){width:15%!important}
+  #summary #paidSummary .paid-table th:nth-child(5),#summary #paidSummary .paid-table td:nth-child(5){width:40%!important;font-size:9px!important;white-space:nowrap!important}
+  #summary #paidSummary .paid-table .paid-next-cell{text-align:left!important;white-space:nowrap!important;font-size:9px!important}
+  #settingsList .employer-setting{margin:0 0 2px!important;padding:3px 8px!important}
+  #settingsList .employer-setting .employer-head{margin:0!important;padding:0!important;min-height:19px!important;line-height:1.05!important}
   #settingsList .employer-setting .employer-head b{line-height:1!important}
-  #settingsList .employer-setting .employer-head button{
-   padding:3px 9px!important;
-   min-height:0!important;
-   line-height:1.1!important;
-   margin:0!important;
-  }
-  #settingsList .employer-setting .employer-details{
-   margin-top:3px!important;
-   line-height:1.15!important;
-  }
-  #settingsList .employer-setting .employer-detail{
-   line-height:1.15!important;
-   margin:0!important;
-   padding:0!important;
-  }
-  #settingsList .employer-setting .preset-setting{
-   margin:2px 0!important;
-   padding:0!important;
-   line-height:1.1!important;
-  }
-  #settingsList .employer-setting .field{
-   margin:3px 0!important;
-   padding:0!important;
-  }
-  #settingsList .employer-setting .field label{
-   margin-bottom:2px!important;
-   line-height:1.1!important;
-  }
-  #settingsList .employer-setting .actions{
-   margin:4px 0 0!important;
-   gap:5px!important;
-  }
+  #settingsList .employer-setting .employer-head button{padding:3px 9px!important;min-height:0!important;line-height:1.1!important;margin:0!important}
+  #settingsList .employer-setting .employer-details{margin-top:3px!important;line-height:1.15!important}
+  #settingsList .employer-setting .employer-detail{line-height:1.15!important;margin:0!important;padding:0!important}
+  #settingsList .employer-setting .preset-setting{margin:2px 0!important;padding:0!important;line-height:1.1!important}
+  #settingsList .employer-setting .field{margin:3px 0!important;padding:0!important}
+  #settingsList .employer-setting .field label{margin-bottom:2px!important;line-height:1.1!important}
+  #settingsList .employer-setting .actions{margin:4px 0 0!important;gap:5px!important}
   .employer-setting .employer-details.hidden{display:none!important}
+  .preset-edit-row{padding:5px 0;border-bottom:1px solid #edf2ee}
+  .preset-edit-time{display:flex;align-items:center;gap:6px}
+  .preset-edit-time input{flex:1;min-width:0}
+  .preset-weekdays{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+  .preset-weekdays button{min-width:30px;padding:4px 7px;border:1px solid #dce8df;border-radius:7px;background:#fff;color:#718477;font-size:12px;line-height:1.2}
+  .preset-weekdays button.on{background:#78a889;border-color:#78a889;color:#fff}
+  .preset-days-label{font-size:10px;color:#84958a;margin-top:3px}
+  .register-auto-note{font-size:11px;color:#829387;margin:5px 0 8px;line-height:1.4}
   #summary{line-height:1.25!important}
   #summary .panel{padding-top:10px!important;padding-bottom:10px!important}
   #summary .shiftline{margin:2px 0!important;padding:3px 0!important;min-height:0!important;line-height:1.2!important}
@@ -240,164 +120,39 @@ function installCalendarAppearance(){
   #summary p{margin-top:4px!important;margin-bottom:4px!important;line-height:1.25!important}
   #summary table{border-collapse:collapse!important}
   #summary table th,#summary table td{padding-top:3px!important;padding-bottom:3px!important;line-height:1.2!important}
-  #summary .salary-accordion-toggle{
-   padding:6px 11px!important;
-   margin:4px 0!important;
-   font-size:14px!important;
-   line-height:1.15!important;
-  }
+  #summary .salary-accordion-toggle{padding:6px 11px!important;margin:4px 0!important;font-size:14px!important;line-height:1.15!important}
   #summary .salary-accordion-content{line-height:1.2!important}
-  .salary-accordion-toggle{
-   width:100%;
-   display:flex;
-   align-items:center;
-   justify-content:center;
-   gap:5px;
-   padding:7px 11px;
-   margin:4px 0;
-   border:1px solid #dce8df;
-   border-radius:10px;
-   background:#f4f8f4;
-   color:#627b69;
-   font-size:14px;
-   font-weight:600;
-   line-height:1.15;
-   cursor:pointer;
-   -webkit-tap-highlight-color:transparent;
-  }
+  .salary-accordion-toggle{width:100%;display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 11px;margin:4px 0;border:1px solid #dce8df;border-radius:10px;background:#f4f8f4;color:#627b69;font-size:14px;font-weight:600;line-height:1.15;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .salary-accordion-toggle:active{background:#eaf2eb}
   .salary-accordion-arrow{display:inline-block;transition:transform .25s ease}
   .salary-accordion-toggle[aria-expanded="true"] .salary-accordion-arrow{transform:rotate(180deg)}
-  .salary-accordion-content{
-   overflow:hidden;
-   max-height:0;
-   opacity:0;
-   transition:max-height .35s ease,opacity .25s ease;
-  }
+  .salary-accordion-content{overflow:hidden;max-height:0;opacity:0;transition:max-height .35s ease,opacity .25s ease}
   .salary-accordion-content.is-open{max-height:3000px;opacity:1}
-  #yearlySalaryGroup{
-   width:100%;
-   box-sizing:border-box;
-   margin:0;
-   padding:0;
-  }
+  #yearlySalaryGroup{width:100%;box-sizing:border-box;margin:0;padding:0}
   #yearlySalaryGroup .salary-accordion-toggle{margin-top:6px}
   #yearlySalaryAccordionContent{width:100%}
   #yearlySalaryAccordionContent table{width:100%}
   #yearlySalaryBody.is-open tr{animation:salaryRowIn .28s ease both}
-  @keyframes salaryRowIn{
-   from{opacity:0;transform:translateY(-5px)}
-   to{opacity:1;transform:translateY(0)}
-  }
+  @keyframes salaryRowIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
  `;
  document.head.appendChild(style);
 }
 function ensureSalarySummaryCards(){
  const mineGrid=document.querySelector("#mine .summary-grid");
  const salaryGrid=[...document.querySelectorAll("#summary .summary-grid")].find(grid=>grid.querySelector("#salaryHours"));
- if(mineGrid&&salaryGrid&&!salaryGrid.dataset.mineStyleCopied){
-  const clone=mineGrid.cloneNode(true);
-  const idMap={monthHours:"salaryHours",monthGross:"salaryGross",monthDeposit:"salaryDeposit",monthNet:"salaryNet"};
-  Object.entries(idMap).forEach(([oldId,newId])=>{const element=clone.querySelector("#"+oldId);if(element)element.id=newId});
-  salaryGrid.replaceWith(clone);
-  clone.dataset.mineStyleCopied="true";
- }
- const summary=document.getElementById("summary");
- if(summary){
-  summary.querySelectorAll("h3").forEach(heading=>{
-   const title=heading.textContent.trim();
-   if(title==="給与計算"||title==="年間集計"||title==="1〜12月の月別一覧")heading.remove();
-  });
- }
+ if(mineGrid&&salaryGrid&&!salaryGrid.dataset.mineStyleCopied){const clone=mineGrid.cloneNode(true),idMap={monthHours:"salaryHours",monthGross:"salaryGross",monthDeposit:"salaryDeposit",monthNet:"salaryNet"};Object.entries(idMap).forEach(([oldId,newId])=>{const element=clone.querySelector("#"+oldId);if(element)element.id=newId});salaryGrid.replaceWith(clone);clone.dataset.mineStyleCopied="true"}
+ const summary=document.getElementById("summary");if(summary)summary.querySelectorAll("h3").forEach(heading=>{const title=heading.textContent.trim();if(title==="給与計算"||title==="年間集計"||title==="1〜12月の月別一覧")heading.remove()});
 }
 function ensureSalaryAccordion(){
  const details=document.getElementById("salaryDetails");
- if(details){
-  details.classList.add("salary-accordion-content");
-  let button=document.getElementById("salaryDetailsToggle");
-  if(!button){
-   button=document.createElement("button");button.type="button";button.id="salaryDetailsToggle";button.className="salary-accordion-toggle";
-   button.innerHTML='<span class="salary-accordion-arrow">🔽</span><span>勤務先別の内訳を表示</span>';
-   button.setAttribute("aria-expanded","false");button.onclick=()=>toggleSalaryAccordion("salaryDetails");details.parentNode.insertBefore(button,details);
-  }
-  closeSalaryAccordion("salaryDetails");
- }
+ if(details){details.classList.add("salary-accordion-content");let button=document.getElementById("salaryDetailsToggle");if(!button){button=document.createElement("button");button.type="button";button.id="salaryDetailsToggle";button.className="salary-accordion-toggle";button.innerHTML='<span class="salary-accordion-arrow">🔽</span><span>勤務先別の内訳を表示</span>';button.setAttribute("aria-expanded","false");button.onclick=()=>toggleSalaryAccordion("salaryDetails");details.parentNode.insertBefore(button,details)}closeSalaryAccordion("salaryDetails")}
  const body=document.getElementById("yearlySalaryBody"),table=body?.closest("table");
- if(body&&table){
-  let content=document.getElementById("yearlySalaryAccordionContent");
-  if(!content){
-   content=document.createElement("div");
-   content.id="yearlySalaryAccordionContent";
-   content.className="salary-accordion-content";
-   table.parentNode.insertBefore(content,table);
-   content.appendChild(table);
-  }
-  let group=document.getElementById("yearlySalaryGroup");
-  if(!group){
-   group=document.createElement("div");
-   group.id="yearlySalaryGroup";
-   group.className="yearly-salary-group";
-   const yearHours=document.getElementById("yearHours");
-   const yearGross=document.getElementById("yearGross");
-   const yearTitle=document.getElementById("salaryYearTitle");
-   const anchor=yearHours||yearGross||yearTitle;
-   if(anchor){
-    const panel=anchor.closest(".panel")||anchor.parentElement;
-    if(panel){
-     const parent=panel.parentNode;
-     parent.insertBefore(group,panel.nextSibling);
-    }else{
-     table.parentNode.insertBefore(group,table);
-    }
-   }else{
-    table.parentNode.insertBefore(group,table);
-   }
-  }
-  let button=document.getElementById("yearlySalaryToggle");
-  if(!button){
-   button=document.createElement("button");
-   button.type="button";
-   button.id="yearlySalaryToggle";
-   button.className="salary-accordion-toggle";
-   button.innerHTML='<span class="salary-accordion-arrow">🔽</span><span>1〜12月の月別一覧</span>';
-   button.setAttribute("aria-expanded","false");
-   button.onclick=()=>toggleSalaryAccordion("yearlySalaryAccordionContent");
-  }
-  group.appendChild(button);
-  group.appendChild(content);
-  closeSalaryAccordion("yearlySalaryAccordionContent");
- }
+ if(body&&table){let content=document.getElementById("yearlySalaryAccordionContent");if(!content){content=document.createElement("div");content.id="yearlySalaryAccordionContent";content.className="salary-accordion-content";table.parentNode.insertBefore(content,table);content.appendChild(table)}let group=document.getElementById("yearlySalaryGroup");if(!group){group=document.createElement("div");group.id="yearlySalaryGroup";group.className="yearly-salary-group";const yearHours=document.getElementById("yearHours"),yearGross=document.getElementById("yearGross"),yearTitle=document.getElementById("salaryYearTitle"),anchor=yearHours||yearGross||yearTitle;if(anchor){const panel=anchor.closest(".panel")||anchor.parentElement;if(panel)panel.parentNode.insertBefore(group,panel.nextSibling);else table.parentNode.insertBefore(group,table)}else table.parentNode.insertBefore(group,table)}let button=document.getElementById("yearlySalaryToggle");if(!button){button=document.createElement("button");button.type="button";button.id="yearlySalaryToggle";button.className="salary-accordion-toggle";button.innerHTML='<span class="salary-accordion-arrow">🔽</span><span>1〜12月の月別一覧</span>';button.setAttribute("aria-expanded","false");button.onclick=()=>toggleSalaryAccordion("yearlySalaryAccordionContent")}group.appendChild(button);group.appendChild(content);closeSalaryAccordion("yearlySalaryAccordionContent")}
 }
-function toggleSalaryAccordion(id){
- const content=document.getElementById(id),isYearly=id==="yearlySalaryAccordionContent",button=document.getElementById(isYearly?"yearlySalaryToggle":"salaryDetailsToggle");
- if(!content||!button)return;
- const open=!content.classList.contains("is-open");
- content.classList.toggle("is-open",open);
- button.setAttribute("aria-expanded",String(open));
- const arrow=button.querySelector(".salary-accordion-arrow");
- if(arrow)arrow.textContent=open?"🔼":"🔽";
- if(!isYearly){
-  const label=button.querySelector("span:last-child");
-  if(label)label.textContent=open?"勤務先別の内訳を閉じる":"勤務先別の内訳を表示";
- }
-}
-function closeSalaryAccordion(id){
- const isYearly=id==="yearlySalaryAccordionContent",content=document.getElementById(id),button=document.getElementById(isYearly?"yearlySalaryToggle":"salaryDetailsToggle");
- if(!content||!button)return;
- content.classList.remove("is-open");
- button.setAttribute("aria-expanded","false");
- const arrow=button.querySelector(".salary-accordion-arrow");
- if(arrow)arrow.textContent="🔽";
- if(!isYearly){
-  const label=button.querySelector("span:last-child");
-  if(label)label.textContent="勤務先別の内訳を表示";
- }
-}
-/* 日本の祝日 */
+function toggleSalaryAccordion(id){const content=document.getElementById(id),isYearly=id==="yearlySalaryAccordionContent",button=document.getElementById(isYearly?"yearlySalaryToggle":"salaryDetailsToggle");if(!content||!button)return;const open=!content.classList.contains("is-open");content.classList.toggle("is-open",open);button.setAttribute("aria-expanded",String(open));const arrow=button.querySelector(".salary-accordion-arrow");if(arrow)arrow.textContent=open?"🔼":"🔽";if(!isYearly){const label=button.querySelector("span:last-child");if(label)label.textContent=open?"勤務先別の内訳を閉じる":"勤務先別の内訳を表示"}}
+function closeSalaryAccordion(id){const isYearly=id==="yearlySalaryAccordionContent",content=document.getElementById(id),button=document.getElementById(isYearly?"yearlySalaryToggle":"salaryDetailsToggle");if(!content||!button)return;content.classList.remove("is-open");button.setAttribute("aria-expanded","false");const arrow=button.querySelector(".salary-accordion-arrow");if(arrow)arrow.textContent="🔽";if(!isYearly){const label=button.querySelector("span:last-child");if(label)label.textContent="勤務先別の内訳を表示"}}
 function getJapaneseHolidays(year){
- const holidays=new Map();
- function add(month,day,name){holidays.set(dateKey(year,month,day),name)}
- function nthMonday(month,n){const first=new Date(year,month-1,1).getDay();return 1+((8-first)%7)+(n-1)*7}
+ const holidays=new Map();function add(month,day,name){holidays.set(dateKey(year,month,day),name)}function nthMonday(month,n){const first=new Date(year,month-1,1).getDay();return 1+((8-first)%7)+(n-1)*7}
  add(1,1,"元日");add(2,11,"建国記念の日");if(year>=2020)add(2,23,"天皇誕生日");add(4,29,"昭和の日");add(5,3,"憲法記念日");add(5,4,"みどりの日");add(5,5,"こどもの日");if(year>=2016)add(8,11,"山の日");add(11,3,"文化の日");add(11,23,"勤労感謝の日");
  if(year>=2000){add(1,nthMonday(1,2),"成人の日");add(7,nthMonday(7,3),"海の日");add(9,nthMonday(9,3),"敬老の日");add(10,nthMonday(10,2),"スポーツの日")}else{add(1,15,"成人の日");add(7,20,"海の日");add(9,15,"敬老の日");add(10,10,"体育の日")}
  if(year===2020){holidays.delete(dateKey(year,7,nthMonday(7,3)));holidays.delete(dateKey(year,10,nthMonday(10,2)));holidays.delete(dateKey(year,8,11));add(7,23,"海の日");add(7,24,"スポーツの日");add(8,10,"山の日")}
@@ -409,15 +164,10 @@ function getJapaneseHolidays(year){
  return holidays;
 }
 function getJapaneseHolidayName(date){const year=Number(String(date).slice(0,4));return year?getJapaneseHolidays(year).get(date)||"":""}
-function adjustedPaydayDate(year,month,payday){
- if(!payday||Number(payday)<=0)return null;
- const lastDay=new Date(year,month,0).getDate();let day=Math.min(Number(payday),lastDay),date=dateKey(year,month,day);
- while(true){const [y,m,d]=date.split("-").map(Number),weekday=new Date(y,m-1,d).getDay();if(weekday!==0&&weekday!==6&&!getJapaneseHolidayName(date))break;if(--day<1)return null;date=dateKey(y,m,day)}
- return date;
-}
+function adjustedPaydayDate(year,month,payday){if(!payday||Number(payday)<=0)return null;const lastDay=new Date(year,month,0).getDate();let day=Math.min(Number(payday),lastDay),date=dateKey(year,month,day);while(true){const [y,m,d]=date.split("-").map(Number),weekday=new Date(y,m-1,d).getDay();if(weekday!==0&&weekday!==6&&!getJapaneseHolidayName(date))break;if(--day<1)return null;date=dateKey(y,m,day)}return date}
 function getPaydayDateForWorkMonth(year,month,w){const payday=Number(w?.payday||0);if(!payday)return null;const nextMonth=new Date(year,month,1);return adjustedPaydayDate(nextMonth.getFullYear(),nextMonth.getMonth()+1,payday)}
 function isJapaneseHolidayEvent(event){const holidayName=getJapaneseHolidayName(event.date);if(!holidayName)return false;const title=String(event.title||"").replace(/\s/g,"").replace(/　/g,""),name=holidayName.replace(/\s/g,"");return title===name||title.includes(name)||name.includes(title)}
-function employerSignature(w){return JSON.stringify({emoji:w.emoji||"",rate:Number(w.rate||0),transport:Number(w.transport||0),payday:Number(w.payday||0),closing:Number(w.closing||31),instant:!!w.instant,paidHours:Number(w.paidHours||0),hire:w.hire||"",resignationDate:w.resignationDate||"",days:Number(w.days||0),presets:(w.presets||[]).map(p=>[p[0],p[1]])})}
+function employerSignature(w){return JSON.stringify({emoji:w.emoji||"",rate:Number(w.rate||0),transport:Number(w.transport||0),payday:Number(w.payday||0),closing:Number(w.closing||31),instant:!!w.instant,paidHours:Number(w.paidHours||0),hire:w.hire||"",resignationDate:w.resignationDate||"",days:Number(w.days||0),presets:normalizePresets(w.presets).map(p=>[p[0],p[1],p[2]])})}
 function employerGroups(){const groups=new Map();Object.entries(employers).forEach(([k,w])=>{const signature=employerSignature(w);if(!groups.has(signature))groups.set(signature,{key:k,ids:[k],w});else{const g=groups.get(signature);g.ids.push(k);if(defaults[k]&&!defaults[g.key]){g.key=k;g.w=w}}});return [...groups.values()]}
 function employerGroup(k){return employerGroups().find(g=>g.ids.includes(k))||{key:k,ids:[k],w:emp(k)}}
 function groupShifts(group,list=shifts){return list.filter(s=>group.ids.includes(s.wp))}
@@ -442,104 +192,32 @@ function importCalendarEventsFromURL(){const raw=new URLSearchParams(location.se
 function eventsOnDate(date){return calendarEvents.filter(e=>e.date===date&&!isJapaneseHolidayEvent(e))}
 function calendarEventTime(e){if(e.allDay||e.start==="終日")return"終日";if(e.start&&e.end)return e.start+"〜"+e.end;if(e.start)return e.start+"〜";return"時間未設定"}
 function addCalendarImportControls(){const panel=document.querySelector("#settings .panel");if(!panel||document.getElementById("calendarImportPanel"))return;const box=document.createElement("div");box.id="calendarImportPanel";box.className="panel";box.innerHTML=`<h3>iPhoneカレンダー連携</h3><div class="note">同期ボタンでiPhoneカレンダーとマイシフトの予定を連携します。iPhoneカレンダーの予定は給与計算には含まれません。</div><div class="actions"><button class="primary" type="button" onclick="manualSync()">同期</button></div><div class="note" style="margin-top:9px">同期にはiPhoneのショートカット「${CALENDAR_SYNC_SHORTCUT}」を使用します。</div>`;panel.parentNode.insertBefore(box,panel.nextSibling)}
-function paydayEmployersInMonth(year,month){
- const previousMonth=new Date(year,month-2,1),workYear=previousMonth.getFullYear(),workMonth=previousMonth.getMonth()+1,workKey=dateKey(workYear,workMonth,1).slice(0,7),workList=shiftsInMonth(workKey),result=[];
- employerGroups().forEach(g=>{
-  if(g.w.instant||Number(g.w.payday||0)<=0)return;
-  const date=getPaydayDateForWorkMonth(workYear,workMonth,g.w);
-  if(!date)return;
-  const payoutMonth=date.slice(0,7);
-  if(g.w.resignationDate&&payoutMonth>g.w.resignationDate.slice(0,7))return;
-  const arr=groupShifts(g,workList).filter(isValidPaidShift);
-  if(!arr.length)return;
-  const gross=arr.reduce((sum,s)=>sum+pay(s),0);
-  const amount=Math.round(gross*(g.ids.includes("wp_sbs")?0.842:1));
-  if(amount>0)result.push({date,key:g.key,group:g,amount});
- });
- return result.sort((a,b)=>a.date.localeCompare(b.date));
-}
-function calendarPayAmount(date){
- const fixedAmount=paydayEmployersInMonth(Number(date.slice(0,4)),Number(date.slice(5,7))).filter(item=>item.date===date).reduce((sum,item)=>sum+item.amount,0);
- const instantAmount=shifts.filter(s=>s.date===date&&isInstantShift(s)&&isValidPaidShift(s)).reduce((sum,s)=>sum+pay(s),0);
- return fixedAmount+instantAmount;
-}
+function paydayEmployersInMonth(year,month){const previousMonth=new Date(year,month-2,1),workYear=previousMonth.getFullYear(),workMonth=previousMonth.getMonth()+1,workKey=dateKey(workYear,workMonth,1).slice(0,7),workList=shiftsInMonth(workKey),result=[];employerGroups().forEach(g=>{if(g.w.instant||Number(g.w.payday||0)<=0)return;const date=getPaydayDateForWorkMonth(workYear,workMonth,g.w);if(!date)return;const payoutMonth=date.slice(0,7);if(g.w.resignationDate&&payoutMonth>g.w.resignationDate.slice(0,7))return;const arr=groupShifts(g,workList).filter(isValidPaidShift);if(!arr.length)return;const gross=arr.reduce((sum,s)=>sum+pay(s),0),amount=Math.round(gross*(g.ids.includes("wp_sbs")?0.842:1));if(amount>0)result.push({date,key:g.key,group:g,amount})});return result.sort((a,b)=>a.date.localeCompare(b.date))}
+function calendarPayAmount(date){const fixedAmount=paydayEmployersInMonth(Number(date.slice(0,4)),Number(date.slice(5,7))).filter(item=>item.date===date).reduce((sum,item)=>sum+item.amount,0),instantAmount=shifts.filter(s=>s.date===date&&isInstantShift(s)&&isValidPaidShift(s)).reduce((sum,s)=>sum+pay(s),0);return fixedAmount+instantAmount}
 function renderCalendar(){
- const y=viewDate.getFullYear(),m=viewDate.getMonth()+1;
- document.getElementById("calendarTitle").textContent=y+"年"+m+"月";
+ const y=viewDate.getFullYear(),m=viewDate.getMonth()+1;document.getElementById("calendarTitle").textContent=y+"年"+m+"月";
  let html=["日","月","火","水","木","金","土"].map((x,i)=>`<div class="dayname" style="grid-column:${i+1};grid-row:1">${x}</div>`).join("");
  const first=new Date(y,m-1,1).getDay(),last=new Date(y,m,0).getDate(),today=localDateKey(new Date()),paydayDates=new Set(paydayEmployersInMonth(y,m).map(x=>x.date));
- for(let slot=0;slot<42;slot++){
-  const day=slot-first+1,col=slot%7+1,row=Math.floor(slot/7)+2;
-  if(day<1||day>last){html+=`<div class="day empty" aria-hidden="true" style="grid-column:${col};grid-row:${row}"></div>`;continue}
-  const key=dateKey(y,m,day),list=shifts.filter(s=>s.date===key),holidayName=getJapaneseHolidayName(key),hasInstant=list.some(isInstantShift),hasPayday=paydayDates.has(key),amount=calendarPayAmount(key);
-  const dayMarker=holidayName?`<span class="day-holiday" style="font-size:8px;line-height:1.2;color:#c77b76;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;text-align:left">${escapeHTML(holidayName)}</span>`:"";
-  const amountMarker=amount>0?`<span class="day-pay-amount">${yen(amount)}</span>`:"";
-  const sortedList=[...list].sort(shiftStartSort);
-  const dotItems=[...new Set(sortedList.map(s=>s.wp))].map(employerDotHTML).join("");
-  const eventDots=eventsOnDate(key).map(()=>'<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#aab5ad"></span>').join("");
-  html+=`<button type="button" class="day ${selectedDate===key?"selected":""} ${today===key?"today":""} ${hasPayday?"payday":""} ${hasInstant?"instant-day":""}" style="grid-column:${col};grid-row:${row}" onclick="selectDay('${key}')"><div class="daytop" style="display:flex;align-items:center;gap:3px;min-width:0"><span class="daynum">${day}</span>${dayMarker}${amountMarker}</div><div class="dot">${dotItems}${eventDots}</div></button>`;
- }
+ for(let slot=0;slot<42;slot++){const day=slot-first+1,col=slot%7+1,row=Math.floor(slot/7)+2;if(day<1||day>last){html+=`<div class="day empty" aria-hidden="true" style="grid-column:${col};grid-row:${row}"></div>`;continue}const key=dateKey(y,m,day),list=shifts.filter(s=>s.date===key),holidayName=getJapaneseHolidayName(key),hasInstant=list.some(isInstantShift),hasPayday=paydayDates.has(key),amount=calendarPayAmount(key);const dayMarker=holidayName?`<span class="day-holiday" style="font-size:8px;line-height:1.2;color:#c77b76;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;text-align:left">${escapeHTML(holidayName)}</span>`:"";const amountMarker=amount>0?`<span class="day-pay-amount">${yen(amount)}</span>`:"";const sortedList=[...list].sort(shiftStartSort),dotItems=[...new Set(sortedList.map(s=>s.wp))].map(employerDotHTML).join(""),eventDots=eventsOnDate(key).map(()=>'<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#aab5ad"></span>').join("");html+=`<button type="button" class="day ${selectedDate===key?"selected":""} ${today===key?"today":""} ${hasPayday?"payday":""} ${hasInstant?"instant-day":""}" style="grid-column:${col};grid-row:${row}" onclick="selectDay('${key}')"><div class="daytop" style="display:flex;align-items:center;gap:3px;min-width:0"><span class="daynum">${day}</span>${dayMarker}${amountMarker}</div><div class="dot">${dotItems}${eventDots}</div></button>`}
  document.getElementById("calendar").innerHTML=html;renderDayPanel();renderDailySummary();renderMonthTotals();
 }
 function selectDay(key){const now=Date.now(),isDoubleTap=lastDayTapKey===key&&(now-lastDayTapTime)<=DOUBLE_TAP_INTERVAL;selectedDate=key;if(isDoubleTap){lastDayTapKey=null;lastDayTapTime=0}else{lastDayTapKey=key;lastDayTapTime=now}renderCalendar();if(isDoubleTap){document.getElementById("addShiftArea").classList.add("open");document.getElementById("addShiftButton").textContent="− シフト追加を閉じる";openDaySheet()}else closeDaySheet()}
-function renderDailySummary(){
- const list=shifts.filter(s=>s.date===selectedDate).filter(isValidPaidShift),sortedList=[...list].sort(shiftStartSort),totalHours=list.reduce((sum,s)=>sum+hours(s),0),totalPay=list.reduce((sum,s)=>sum+pay(s),0),events=eventsOnDate(selectedDate);
- const shiftDetails=sortedList.length?sortedList.map(s=>{const time=isPaidShift(s)?"有給":s.start+"〜"+s.end;return`<div class="daily-breakdown-row"><span>${employerDotHTML(s.wp)}</span><span class="daily-breakdown-info">${time}</span><span class="daily-breakdown-pay">${yen(pay(s))}</span><button type="button" class="daily-breakdown-delete" onclick="removeShift('${s.id}')">削除</button></div>`}).join(""):'<span class="daily-empty">勤務なし</span>';
- const eventDetails=events.map(e=>`<div class="daily-breakdown-row"><span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#aab5ad"></span></span><span class="daily-breakdown-info">${calendarEventTime(e)}　${escapeHTML(e.title)}</span></div>`).join("");
- document.getElementById("dailySummary").innerHTML=`<div class="daily-summary"><div class="daily-total" style="text-align:center"><div class="daily-total-value">${totalHours.toFixed(1)}時間</div><div class="daily-total-value">${yen(totalPay)}</div></div><div class="daily-breakdown">${shiftDetails}${eventDetails}</div></div>`;
-}
+function renderDailySummary(){const list=shifts.filter(s=>s.date===selectedDate).filter(isValidPaidShift),sortedList=[...list].sort(shiftStartSort),totalHours=list.reduce((sum,s)=>sum+hours(s),0),totalPay=list.reduce((sum,s)=>sum+pay(s),0),events=eventsOnDate(selectedDate);const shiftDetails=sortedList.length?sortedList.map(s=>{const time=isPaidShift(s)?"有給":s.start+"〜"+s.end;return`<div class="daily-breakdown-row"><span>${employerDotHTML(s.wp)}</span><span class="daily-breakdown-info">${time}</span><span class="daily-breakdown-pay">${yen(pay(s))}</span><button type="button" class="daily-breakdown-delete" onclick="removeShift('${s.id}')">削除</button></div>`}).join(""):'<span class="daily-empty">勤務なし</span>';const eventDetails=events.map(e=>`<div class="daily-breakdown-row"><span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#aab5ad"></span></span><span class="daily-breakdown-info">${calendarEventTime(e)}　${escapeHTML(e.title)}</span></div>`).join("");document.getElementById("dailySummary").innerHTML=`<div class="daily-summary"><div class="daily-total" style="text-align:center"><div class="daily-total-value">${totalHours.toFixed(1)}時間</div><div class="daily-total-value">${yen(totalPay)}</div></div><div class="daily-breakdown">${shiftDetails}${eventDetails}</div></div>`}
 function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function renderDayPanel(){
- document.getElementById("selectedDate").textContent=selectedDate.replaceAll("-","/");
- const list=shifts.filter(s=>s.date===selectedDate),events=eventsOnDate(selectedDate);
- document.getElementById("dayStatus").innerHTML=(events.length?`<div style="padding:8px 0;border-bottom:1px solid #edf2ee;margin-bottom:8px"><div class="note" style="margin-bottom:5px">iPhoneカレンダー</div>${events.map(e=>`<div class="shiftline"><span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#aab5ad"></span></span><span>${escapeHTML(calendarEventTime(e))}　${escapeHTML(e.title)}</span></div>`).join("")}</div>`:"")+(list.length?"":"<p class='empty-summary'>この日の登録シフトはありません。</p>");
- const presetHtml=employerGroups().map(g=>{if(!g.w.presets?.length)return"";return g.w.presets.map(p=>`<button class="preset" onclick='addShift("${selectedDate}","${g.key}",${JSON.stringify(p)})'><span class="preset-emoji">${employerDotHTML(g.key)}</span><span class="preset-time">${p[0]}〜${p[1]}</span></button>`).join("")}).join("");
- document.getElementById("dayPresets").innerHTML=`<div class="add-caption">勤務時間を選択して登録</div><div class="preset-grid">${presetHtml}</div><div class="paid-area"><div class="paid-title">有給登録</div><div class="paid-grid">${employerGroups().filter(g=>g.ids.some(isPaidEmployer)).map(g=>{const paidWp=g.ids.find(isPaidEmployer);return`<button class="preset paidbtn" onclick="addShift('${selectedDate}','${paidWp}',null,'paid')"><span class="preset-emoji">${employerDotHTML(paidWp)}</span><span>有給</span></button>`}).join("")}</div></div>`;
-}
+function renderDayPanel(){document.getElementById("selectedDate").textContent=selectedDate.replaceAll("-","/");const list=shifts.filter(s=>s.date===selectedDate),events=eventsOnDate(selectedDate);document.getElementById("dayStatus").innerHTML=(events.length?`<div style="padding:8px 0;border-bottom:1px solid #edf2ee;margin-bottom:8px"><div class="note" style="margin-bottom:5px">iPhoneカレンダー</div>${events.map(e=>`<div class="shiftline"><span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#aab5ad"></span></span><span>${escapeHTML(calendarEventTime(e))}　${escapeHTML(e.title)}</span></div>`).join("")}</div>`:"")+(list.length?"":"<p class='empty-summary'>この日の登録シフトはありません。</p>");const presetHtml=employerGroups().map(g=>{if(!g.w.presets?.length)return"";return g.w.presets.map(p=>`<button class="preset" onclick='addShift("${selectedDate}","${g.key}",${JSON.stringify(p)})'><span class="preset-emoji">${employerDotHTML(g.key)}</span><span class="preset-time">${p[0]}〜${p[1]}</span></button>`).join("")}).join("");document.getElementById("dayPresets").innerHTML=`<div class="add-caption">勤務時間を選択して登録</div><div class="preset-grid">${presetHtml}</div><div class="paid-area"><div class="paid-title">有給登録</div><div class="paid-grid">${employerGroups().filter(g=>g.ids.some(isPaidEmployer)).map(g=>{const paidWp=g.ids.find(isPaidEmployer);return`<button class="preset paidbtn" onclick="addShift('${selectedDate}','${paidWp}',null,'paid')"><span class="preset-emoji">${employerDotHTML(paidWp)}</span><span>有給</span></button>`}).join("")}</div></div>`}
 function shiftsInMonth(key){return shifts.filter(s=>s.date&&s.date.startsWith(key))}
-function monthNumbers(list){
- const validList=list.filter(isValidPaidShift),workList=list.filter(s=>!isPaidShift(s)),gross=validList.reduce((a,s)=>a+pay(s),0),deposit=validList.reduce((a,s)=>a+(!isInstantShift(s)?pay(s):0),0),h=workList.reduce((a,s)=>a+hours(s),0);
- const net=validList.reduce((a,s)=>{if(isInstantShift(s))return a;return a+pay(s)*(s.wp==="wp_sbs"?0.842:1)},0);
- return{h,gross,deposit,net};
-}
-function ensureMinePaydayDetails(){
- let el=document.getElementById("minePaydayDetails");if(el)return el;
- const anchor=document.getElementById("monthNet");if(!anchor)return null;
- el=document.createElement("div");el.id="minePaydayDetails";el.style.cssText="width:100%;margin-top:10px;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:5px;white-space:nowrap;overflow-x:auto;max-width:100%;font-size:12px";
- const parent=anchor.parentElement;(parent?.parentElement||parent).insertAdjacentElement("afterend",el);
- return el;
-}
-function renderMinePaydayDetails(){
- const el=ensureMinePaydayDetails();if(!el)return;
- const key=dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7),list=shiftsInMonth(key),entries=[];
- employerGroups().forEach(g=>{
-  if(g.w.instant||Number(g.w.payday||0)<=0||(g.w.resignationDate&&key>g.w.resignationDate.slice(0,7)))return;
-  const arr=groupShifts(g,list).filter(isValidPaidShift);if(!arr.length)return;
-  const gross=arr.reduce((sum,s)=>sum+pay(s),0);if(gross<=0)return;
-  const date=getPaydayDateForWorkMonth(viewDate.getFullYear(),viewDate.getMonth()+1,g.w);if(!date)return;
-  const amount=Math.round(gross*(g.ids.includes("wp_sbs")?0.842:1));entries.push({date,key:g.key,amount});
- });
- entries.sort((a,b)=>a.date.localeCompare(b.date));
- el.innerHTML=entries.map((item,index)=>{
-  const day=Number(item.date.slice(8,10)),separator=index<entries.length-1?'<span class="mine-payday-separator">/</span>':"";
-  return`<span class="mine-payday-item">${employerDotHTML(item.key)}<span>${day}日</span><b>${yen(item.amount)}</b></span>${separator}`;
- }).join("");
-}
-function renderMonthTotals(){
- const key=dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7),totals=monthNumbers(shiftsInMonth(key));
- document.getElementById("monthHours").textContent=totals.h.toFixed(1)+"時間";
- document.getElementById("monthGross").textContent=yen(totals.gross);
- document.getElementById("monthDeposit").textContent=yen(totals.deposit);
- document.getElementById("monthNet").textContent=yen(totals.net);
- renderMinePaydayDetails();
-}
+function monthNumbers(list){const validList=list.filter(isValidPaidShift),workList=list.filter(s=>!isPaidShift(s)),gross=validList.reduce((a,s)=>a+pay(s),0),deposit=validList.reduce((a,s)=>a+(!isInstantShift(s)?pay(s):0),0),h=workList.reduce((a,s)=>a+hours(s),0),net=validList.reduce((a,s)=>{if(isInstantShift(s))return a;return a+pay(s)*(s.wp==="wp_sbs"?0.842:1)},0);return{h,gross,deposit,net}}
+function ensureMinePaydayDetails(){let el=document.getElementById("minePaydayDetails");if(el)return el;const anchor=document.getElementById("monthNet");if(!anchor)return null;el=document.createElement("div");el.id="minePaydayDetails";el.style.cssText="width:100%;margin-top:10px;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:5px;white-space:nowrap;overflow-x:auto;max-width:100%;font-size:12px";const parent=anchor.parentElement;(parent?.parentElement||parent).insertAdjacentElement("afterend",el);return el}
+function renderMinePaydayDetails(){const el=ensureMinePaydayDetails();if(!el)return;const key=dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7),list=shiftsInMonth(key),entries=[];employerGroups().forEach(g=>{if(g.w.instant||Number(g.w.payday||0)<=0||(g.w.resignationDate&&key>g.w.resignationDate.slice(0,7)))return;const arr=groupShifts(g,list).filter(isValidPaidShift);if(!arr.length)return;const gross=arr.reduce((sum,s)=>sum+pay(s),0);if(gross<=0)return;const date=getPaydayDateForWorkMonth(viewDate.getFullYear(),viewDate.getMonth()+1,g.w);if(!date)return;const amount=Math.round(gross*(g.ids.includes("wp_sbs")?0.842:1));entries.push({date,key:g.key,amount})});entries.sort((a,b)=>a.date.localeCompare(b.date));el.innerHTML=entries.map((item,index)=>{const day=Number(item.date.slice(8,10)),separator=index<entries.length-1?'<span class="mine-payday-separator">/</span>':"";return`<span class="mine-payday-item">${employerDotHTML(item.key)}<span>${day}日</span><b>${yen(item.amount)}</b></span>${separator}`}).join("")}
+function renderMonthTotals(){const key=dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7),totals=monthNumbers(shiftsInMonth(key));document.getElementById("monthHours").textContent=totals.h.toFixed(1)+"時間";document.getElementById("monthGross").textContent=yen(totals.gross);document.getElementById("monthDeposit").textContent=yen(totals.deposit);document.getElementById("monthNet").textContent=yen(totals.net);renderMinePaydayDetails()}
 function changeRegisterYear(n){registerYear+=n;renderRegister()}
 function renderRegister(){
  document.getElementById("registerYearTitle").textContent=registerYear+"年";
  document.getElementById("registerMonths").innerHTML=Array.from({length:12},(_,i)=>{const m=i+1;return`<button class="${registerMonthSet.has(m)?"on":""}" onclick="toggleRegisterMonth(${m})">${m}月</button>`}).join("");
- document.getElementById("registerDays").innerHTML=["日","月","火","水","木","金","土"].map((d,i)=>`<button class="${registerDaySet.has(i)?"on":""}" onclick="toggleRegisterDay(${i})">${d}</button>`).join("");
+ document.getElementById("registerDays").innerHTML=WEEKDAYS.map((d,i)=>`<button class="${registerDaySet.has(i)?"on":""}" onclick="toggleRegisterDay(${i})">${d}</button>`).join("");
  const groups=employerGroups();if(!registerEmployer&&groups.length)registerEmployer=groups[0].key;
  document.getElementById("registerEmployers").innerHTML=groups.map(g=>`<button class="${registerEmployer===g.key?"on":""}" onclick="selectRegisterEmployer('${g.key}')">${employerDotHTML(g.key)}</button>`).join("")+`<button class="${registerEmployer==="all"?"on":""}" onclick="selectRegisterEmployer('all')">すべて</button>`;
+ const note=document.getElementById("registerAutoNote");if(note)note.textContent=registerDaySet.size?"選択した曜日に登録します。曜日をすべて解除すると、勤務先設定の時間ごとの曜日で登録します。":"曜日未選択：勤務先設定で各時間に登録した曜日に自動登録します。";
  renderRegisterPresets();
 }
 function toggleRegisterMonth(m){registerMonthSet.has(m)?registerMonthSet.delete(m):registerMonthSet.add(m);renderRegister()}
@@ -547,22 +225,35 @@ function toggleRegisterDay(d){registerDaySet.has(d)?registerDaySet.delete(d):reg
 function selectRegisterEmployer(k){registerEmployer=k;registerPreset="";renderRegister()}
 function renderRegisterPresets(){
  const area=document.getElementById("registerPresetArea"),target=document.getElementById("registerPresets");if(!registerEmployer){area.classList.add("hidden");return}area.classList.remove("hidden");
- let options=[];if(registerEmployer==="all")options=[{value:"all",label:"すべての勤務時間"}];else{options=(emp(registerEmployer).presets||[]).map((p,i)=>({value:String(i),label:p[0]+"〜"+p[1]}));options.push({value:"all",label:"すべて"})}
+ let options=[];if(registerEmployer==="all")options=[{value:"all",label:"すべての勤務時間"}];else{options=(emp(registerEmployer).presets||[]).map((p,i)=>({value:String(i),label:p[0]+"〜"+p[1]+(p[2]?.length?"（"+p[2].map(d=>WEEKDAYS[d]).join("・")+"）":"")}));options.push({value:"all",label:"すべて"})}
  if(!options.length){target.innerHTML='<div class="note">この勤務先には勤務時間が登録されていません。</div>';return}
  if(!registerPreset)registerPreset=options[0].value;if(!options.some(o=>o.value===registerPreset))registerPreset=options[0].value;
  target.innerHTML=options.map(o=>`<button class="${registerPreset===o.value?"on":""}" onclick="selectRegisterPreset('${o.value}')">${o.label}</button>`).join("");
 }
 function selectRegisterPreset(value){registerPreset=value;renderRegisterPresets()}
-function getRegisterDates(){if(!registerMonthSet.size||!registerDaySet.size)return[];const dates=[];for(const m of registerMonthSet){const last=new Date(registerYear,m,0).getDate();for(let d=1;d<=last;d++){const dt=new Date(registerYear,m-1,d);if(registerDaySet.has(dt.getDay()))dates.push(dateKey(registerYear,m,d))}}return dates}
+function getRegisterDates(daySet=registerDaySet){if(!registerMonthSet.size||!daySet.size)return[];const dates=[];for(const m of registerMonthSet){const last=new Date(registerYear,m,0).getDate();for(let d=1;d<=last;d++){const dt=new Date(registerYear,m-1,d);if(daySet.has(dt.getDay()))dates.push(dateKey(registerYear,m,d))}}return dates}
+function getPresetWeekdays(p){return new Set(Array.isArray(p?.[2])?p[2].map(Number).filter(d=>d>=0&&d<=6):[])}
 function bulkAdd(){
- if(!registerMonthSet.size||!registerDaySet.size){alert("月・曜日を選択してね");return}if(!registerEmployer||registerEmployer==="all"){alert("追加する勤務先を選択してね");return}
- const w=emp(registerEmployer);if(!w.presets||!w.presets.length){alert("この勤務先には勤務時間が登録されていません");return}if(registerPreset==="all"||registerPreset===""){alert("追加する勤務時間を選択してね");return}
- const p=w.presets[Number(registerPreset)];if(!p){alert("勤務時間を選択してね");return}let count=0,skipped=0;for(const date of getRegisterDates()){if(addShiftSilent(date,registerEmployer,p))count++;else skipped++}save();renderAll();renderRegister();alert(count+"件登録したよ。"+(skipped?"\n"+skipped+"件は既存シフトと時間が重複するためスキップしたよ。":""));
+ if(!registerMonthSet.size){alert("月を選択してね");return}
+ if(!registerEmployer||registerEmployer==="all"&&registerPreset!=="all"){alert("追加する勤務先を選択してね");return}
+ let targets=[];
+ if(registerEmployer==="all"){if(registerPreset!=="all"){alert("勤務先を選択してね");return}employerGroups().forEach(g=>g.w.presets.forEach((p,i)=>targets.push({key:g.key,p,index:i})))}
+ else{const w=emp(registerEmployer);if(!w.presets||!w.presets.length){alert("この勤務先には勤務時間が登録されていません");return}if(registerPreset==="all"){w.presets.forEach((p,i)=>targets.push({key:registerEmployer,p,index:i}))}else{const p=w.presets[Number(registerPreset)];if(!p){alert("勤務時間を選択してね");return}targets.push({key:registerEmployer,p,index:Number(registerPreset)})}}
+ let count=0,skipped=0,noWeekday=0;
+ targets.forEach(({key,p})=>{const days=registerDaySet.size?new Set(registerDaySet):getPresetWeekdays(p);if(!days.size){noWeekday++;return}for(const date of getRegisterDates(days)){if(addShiftSilent(date,key,p))count++;else skipped++}});
+ if(!count&&!skipped){alert(noWeekday?"曜日が設定されている勤務時間がありません。設定タブで時間ごとに曜日を登録してね。":"登録できるシフトがありませんでした。");return}
+ save();renderAll();renderRegister();alert(count+"件登録したよ。"+(skipped?"\n"+skipped+"件は既存シフトと時間が重複するためスキップしたよ。":"")+(noWeekday?"\n"+noWeekday+"個の時間帯は曜日未設定のため登録しなかったよ。":""));
 }
 function bulkDelete(){
- if(!registerMonthSet.size||!registerDaySet.size){alert("月・曜日を選択してね");return}if(!registerEmployer){alert("勤務先を選択してね");return}
- const dates=new Set(getRegisterDates()),targetIds=registerEmployer==="all"?null:employerGroup(registerEmployer).ids,before=shifts.length;
- shifts=shifts.filter(s=>{if(!dates.has(s.date))return true;if(targetIds&&!targetIds.includes(s.wp))return true;if(registerPreset&&registerPreset!=="all"){if(isPaidShift(s))return true;const p=emp(s.wp).presets?.[Number(registerPreset)];if(!p||s.start!==p[0]||s.end!==p[1])return true}return false});
+ if(!registerMonthSet.size){alert("月を選択してね");return}
+ if(!registerEmployer){alert("勤務先を選択してね");return}
+ let dates=new Set(),targetIds=registerEmployer==="all"?null:employerGroup(registerEmployer).ids;
+ if(registerDaySet.size)dates=new Set(getRegisterDates(registerDaySet));
+ else if(registerEmployer==="all"){employerGroups().forEach(g=>g.w.presets.forEach(p=>getRegisterDates(getPresetWeekdays(p)).forEach(d=>dates.add(d))))}
+ else{const w=emp(registerEmployer),presets=registerPreset==="all"?w.presets:[w.presets[Number(registerPreset)]].filter(Boolean);presets.forEach(p=>getRegisterDates(getPresetWeekdays(p)).forEach(d=>dates.add(d)))}
+ if(!dates.size){alert("曜日が選択されておらず、勤務時間にも曜日が設定されていません。");return}
+ const before=shifts.length;
+ shifts=shifts.filter(s=>{if(!dates.has(s.date))return true;if(targetIds&&!targetIds.includes(s.wp))return true;if(registerEmployer!=="all"&&registerPreset&&registerPreset!=="all"){if(isPaidShift(s))return true;const p=emp(s.wp).presets?.[Number(registerPreset)];if(!p||s.start!==p[0]||s.end!==p[1])return true}return false});
  const deleted=before-shifts.length;if(!deleted){alert("条件に一致するシフトはありませんでした。");return}save();renderAll();renderRegister();alert(deleted+"件のシフトを削除したよ。");
 }
 function renderSalary(){
@@ -577,23 +268,10 @@ function renderSalary(){
 }
 function renderSalaryEmployerMonthly(list){document.getElementById("salaryEmployerMonthly").innerHTML=employerGroups().map(g=>{const arr=groupShifts(g,list).filter(isValidPaidShift);if(!arr.length)return"";const workArr=arr.filter(s=>!isPaidShift(s)),totalHours=workArr.reduce((a,s)=>a+hours(s),0),totalPay=arr.reduce((a,s)=>a+pay(s),0);return`<div class="shiftline"><span>${employerDotHTML(g.key)}</span><span>${arr.length}回　${totalHours.toFixed(1)}h</span><b>${yen(totalPay)}</b></div>`}).join("")||"<p class='empty-summary'>この月の勤務データはありません。</p>"}
 function renderYearlySalary(){
- const year=Number(document.getElementById("salaryYear").value);
- if(!year)return;
- document.getElementById("salaryYearTitle").textContent=year+"年";
- const body=document.getElementById("yearlySalaryBody"),table=body.closest("table");
- table.querySelector("thead").innerHTML=`<tr><th>月</th><th>実働時間</th><th>勤務</th><th>有給</th><th>給与</th></tr>`;
+ const year=Number(document.getElementById("salaryYear").value);if(!year)return;document.getElementById("salaryYearTitle").textContent=year+"年";const body=document.getElementById("yearlySalaryBody"),table=body.closest("table");table.querySelector("thead").innerHTML=`<tr><th>月</th><th>実働時間</th><th>勤務</th><th>有給</th><th>給与</th></tr>`;
  let rows="",totalHours=0,totalDays=0,totalPaid=0,totalGross=0;
- for(let m=1;m<=12;m++){
-  const list=shiftsInMonth(dateKey(year,m,1).slice(0,7)),work=list.filter(s=>!isPaidShift(s)),paid=list.filter(s=>isPaidShift(s)&&isPaidEmployer(s.wp)),validList=list.filter(isValidPaidShift);
-  const h=work.reduce((a,s)=>a+hours(s),0),days=new Set(work.map(s=>s.date)).size,paidCount=paid.length,gross=validList.reduce((a,s)=>a+pay(s),0);
-  totalHours+=h;totalDays+=days;totalPaid+=paidCount;totalGross+=gross;
-  rows+=`<tr><td>${m}月</td><td>${h.toFixed(1)}h</td><td>${days}日</td><td>${paidCount}日</td><td>${yen(gross)}</td></tr>`;
- }
- document.getElementById("yearHours").textContent=totalHours.toFixed(1)+"時間";
- document.getElementById("yearGross").textContent=yen(totalGross);
- body.innerHTML=rows;
- document.getElementById("yearlySalaryFoot").innerHTML=`<tr><td>合計</td><td>${totalHours.toFixed(1)}h</td><td>${totalDays}日</td><td>${totalPaid}日</td><td>${yen(totalGross)}</td></tr>`;
- ensureSalaryAccordion();
+ for(let m=1;m<=12;m++){const list=shiftsInMonth(dateKey(year,m,1).slice(0,7)),work=list.filter(s=>!isPaidShift(s)),paid=list.filter(s=>isPaidShift(s)&&isPaidEmployer(s.wp)),validList=list.filter(isValidPaidShift),h=work.reduce((a,s)=>a+hours(s),0),days=new Set(work.map(s=>s.date)).size,paidCount=paid.length,gross=validList.reduce((a,s)=>a+pay(s),0);totalHours+=h;totalDays+=days;totalPaid+=paidCount;totalGross+=gross;rows+=`<tr><td>${m}月</td><td>${h.toFixed(1)}h</td><td>${days}日</td><td>${paidCount}日</td><td>${yen(gross)}</td></tr>`}
+ document.getElementById("yearHours").textContent=totalHours.toFixed(1)+"時間";document.getElementById("yearGross").textContent=yen(totalGross);body.innerHTML=rows;document.getElementById("yearlySalaryFoot").innerHTML=`<tr><td>合計</td><td>${totalHours.toFixed(1)}h</td><td>${totalDays}日</td><td>${totalPaid}日</td><td>${yen(totalGross)}</td></tr>`;ensureSalaryAccordion();
 }
 document.getElementById("salaryYear").onchange=renderYearlySalary;
 function paidGrantSchedule(days){const schedule={1:[1,2,2,2,3,3],2:[3,4,4,5,5,6],3:[5,6,6,8,9,10],4:[7,8,9,10,12,13],5:[10,11,12,14,16,18]};return schedule[Math.min(5,Math.max(1,Number(days)||1))]}
@@ -603,20 +281,14 @@ function paidEntitlement(w){return paidEntitlementInfo(w).granted}
 function isPastResignation(w){if(!w||!w.resignationDate)return false;return localDateKey(new Date())>w.resignationDate}
 function renderPaidSummary(){
  const groups=employerGroups().filter(g=>g.ids.some(isPaidEmployer)&&!isPastResignation(g.w));
- const rows=groups.map(g=>{
-  const eligibleIds=g.ids.filter(isPaidEmployer),used=shifts.filter(s=>eligibleIds.includes(s.wp)&&isPaidShift(s)).length,info=paidEntitlementInfo(g.w),remaining=Math.max(0,info.granted-used),nextLabel=info.nextDate?`${info.next}日　${info.nextDate.getFullYear()}/${info.nextDate.getMonth()+1}/${info.nextDate.getDate()}付与予定`:"—";
-  return`<tr><td><span class="paid-emoji">${employerDotHTML(g.key)}</span></td><td>${info.granted}日</td><td>${used}日</td><td>${remaining}日</td><td class="paid-next-cell">${nextLabel}</td></tr>`;
- }).join("");
+ const rows=groups.map(g=>{const eligibleIds=g.ids.filter(isPaidEmployer),used=shifts.filter(s=>eligibleIds.includes(s.wp)&&isPaidShift(s)).length,info=paidEntitlementInfo(g.w),remaining=Math.max(0,info.granted-used),nextLabel=info.nextDate?`${info.next}日　${info.nextDate.getFullYear()}/${info.nextDate.getMonth()+1}/${info.nextDate.getDate()}付与予定`:"—";return`<tr><td><span class="paid-emoji">${employerDotHTML(g.key)}</span></td><td>${info.granted}日</td><td>${used}日</td><td>${remaining}日</td><td class="paid-next-cell">${nextLabel}</td></tr>`}).join("");
  document.getElementById("paidSummary").innerHTML=rows?`<table class="paid-table"><colgroup><col style="width:15%"><col style="width:15%"><col style="width:15%"><col style="width:15%"><col style="width:40%"></colgroup><thead><tr><th>勤務先</th><th>付与</th><th>使用</th><th>残り</th><th>次回</th></tr></thead><tbody>${rows}</tbody></table>`:"<p class='note'>有給対象の勤務先なし</p>";
 }
 function renderSettings(){
  document.getElementById("settingsList").innerHTML=employerGroups().map(g=>{
   const k=g.key,w=g.w;
   return`<div class="employer-setting">
-   <div class="employer-head">
-    <b>${employerDotHTML(k)}</b>
-    <button class="secondary" id="editButton_${k}" onclick="toggleEdit('${k}')">編集</button>
-   </div>
+   <div class="employer-head"><b>${employerDotHTML(k)}</b><button class="secondary" id="editButton_${k}" onclick="toggleEdit('${k}')">編集</button></div>
    <div id="details_${k}" class="employer-details hidden">
     <div class="employer-detail">時給 ${yen(w.rate)} / 交通費 ${yen(w.transport)} / 締め ${w.closing||31}日 / 給料日 ${w.payday===0?"即払い":(w.payday===31?"末日":w.payday+"日")}<br>入社日 ${w.hire||"未設定"} / 週${w.days||0}日勤務 / 有給付与 ${paidEntitlement(w)}日<br>退職日 ${w.resignationDate||"未設定"}</div>
     <div class="preset-setting">${(w.presets||[]).map(p=>`<span class="preset-chip">${p[0]}〜${p[1]}</span>`).join("")||'<span class="note">勤務時間未登録</span>'}</div>
@@ -631,11 +303,13 @@ function renderSettings(){
      <div class="field"><label>有給1日あたりの時間</label><input id="paidHours_${k}" type="number" step="0.25" value="${w.paidHours||0}"></div>
      <div class="field"><label>即払い</label><input id="instant_${k}" type="checkbox" ${w.instant?"checked":""}></div>
      <div class="note">勤務時間の登録・編集</div>
-     <div id="presetEdit_${k}">${(w.presets||[]).map((p,i)=>`<div class="field"><input id="ps_${k}_${i}" value="${p[0]}〜${p[1]}"><button class="del" onclick="removePreset('${k}',${i})">削除</button></div>`).join("")}</div>
-     <div class="actions">
-      <button class="secondary" onclick="addPreset('${k}')">＋ 時間を追加</button>
-      <button class="primary" onclick="saveEmployer('${k}')">この勤務先を保存</button>
-     </div>
+     <div class="note" style="font-size:11px;margin:3px 0 6px">時間ごとに勤務する曜日を選択してね。</div>
+     <div id="presetEdit_${k}">${(w.presets||[]).map((p,i)=>`<div class="field preset-edit-row" data-preset-index="${i}">
+      <div class="preset-edit-time"><input id="ps_${k}_${i}" value="${p[0]}〜${p[1]}" aria-label="勤務時間 ${i+1}"><button class="del" onclick="removePreset('${k}',${i})">削除</button></div>
+      <div class="preset-days-label">勤務する曜日</div>
+      <div class="preset-weekdays">${WEEKDAYS.map((d,day)=>`<button type="button" class="${(p[2]||[]).includes(day)?"on":""}" data-day="${day}" onclick="togglePresetDayUI(this)">${d}</button>`).join("")}</div>
+     </div>`).join("")}</div>
+     <div class="actions"><button class="secondary" onclick="addPreset('${k}')">＋ 時間を追加</button><button class="primary" onclick="saveEmployer('${k}')">この勤務先を保存</button></div>
     </div>
    </div>
   </div>`;
@@ -644,13 +318,19 @@ function renderSettings(){
 }
 function toggleEdit(k){const details=document.getElementById("details_"+k),button=document.getElementById("editButton_"+k);if(!details||!button)return;const open=details.classList.toggle("hidden")===false;button.textContent=open?"閉じる":"編集"}
 function updateGroupEmployers(k,callback){employerGroup(k).ids.forEach(id=>callback(employers[id]))}
+function togglePresetDayUI(button){button.classList.toggle("on")}
 function removePreset(k,i){updateGroupEmployers(k,w=>w.presets.splice(i,1));save();renderSettings();document.getElementById("details_"+k)?.classList.remove("hidden");const button=document.getElementById("editButton_"+k);if(button)button.textContent="閉じる"}
-function addPreset(k){const t=prompt("勤務時間を入力（例 16:00〜21:45）");if(!t)return;const p=t.split(/[〜~\-]/).map(x=>x.trim());if(p.length!==2||!p.every(x=>/^\d{1,2}:\d{2}$/.test(x))){alert("16:00〜21:45 の形式で入力してね");return}updateGroupEmployers(k,w=>w.presets.push([...p]));save();renderSettings();document.getElementById("details_"+k)?.classList.remove("hidden");const button=document.getElementById("editButton_"+k);if(button)button.textContent="閉じる"}
-function saveEmployer(k){const g=employerGroup(k),values={rate:Number(document.getElementById("rate_"+k).value),transport:Number(document.getElementById("transport_"+k).value),closing:Number(document.getElementById("closing_"+k).value),payday:Number(document.getElementById("payday_"+k).value),hire:document.getElementById("hire_"+k).value,resignationDate:document.getElementById("resignationDate_"+k).value,days:Number(document.getElementById("days_"+k).value),paidHours:Number(document.getElementById("paidHours_"+k).value),instant:document.getElementById("instant_"+k).checked};g.ids.forEach(id=>Object.assign(employers[id],values));save();renderAll();alert("保存したよ")}
+function addPreset(k){const t=prompt("勤務時間を入力（例 16:00〜21:45）");if(!t)return;const p=t.split(/[〜~\-]/).map(x=>x.trim());if(p.length!==2||!p.every(x=>/^\d{1,2}:\d{2}$/.test(x))){alert("16:00〜21:45 の形式で入力してね");return}updateGroupEmployers(k,w=>w.presets.push([...p,[]]));save();renderSettings();document.getElementById("details_"+k)?.classList.remove("hidden");const button=document.getElementById("editButton_"+k);if(button)button.textContent="閉じる"}
+function saveEmployer(k){
+ const g=employerGroup(k),values={rate:Number(document.getElementById("rate_"+k).value),transport:Number(document.getElementById("transport_"+k).value),closing:Number(document.getElementById("closing_"+k).value),payday:Number(document.getElementById("payday_"+k).value),hire:document.getElementById("hire_"+k).value,resignationDate:document.getElementById("resignationDate_"+k).value,days:Number(document.getElementById("days_"+k).value),paidHours:Number(document.getElementById("paidHours_"+k).value),instant:document.getElementById("instant_"+k).checked};
+ const presetRows=[...document.querySelectorAll(`#presetEdit_${k} .preset-edit-row`)],presets=[];
+ presetRows.forEach(row=>{const index=Number(row.dataset.presetIndex),input=document.getElementById(`ps_${k}_${index}`);if(!input)return;const parts=input.value.split(/[〜~\-]/).map(x=>x.trim());if(parts.length!==2||!parts.every(x=>/^\d{1,2}:\d{2}$/.test(x))){alert("勤務時間は16:00〜21:45の形式で入力してね");throw new Error("invalid-preset-time")}const days=[...row.querySelectorAll(".preset-weekdays button.on")].map(button=>Number(button.dataset.day));presets.push([parts[0],parts[1],days])});
+ values.presets=presets;g.ids.forEach(id=>Object.assign(employers[id],JSON.parse(JSON.stringify(values))));save();renderAll();alert("保存したよ");
+}
 function toggleNewEmployer(){document.getElementById("newEmployer").classList.toggle("hidden")}
 function createEmployer(){const id="wp_custom_"+Date.now(),emoji=document.getElementById("newEmoji").value||"⚪";employers[id]={emoji,rate:Number(document.getElementById("newRate").value),transport:Number(document.getElementById("newTransport").value),closing:Number(document.getElementById("newClosing").value),payday:Number(document.getElementById("newPayday").value),hire:document.getElementById("newHire").value,resignationDate:"",days:Number(document.getElementById("newDays").value),instant:document.getElementById("newInstant").checked,paidHours:Number(document.getElementById("newPaidHours").value||0),presets:[]};save();document.getElementById("newEmployer").classList.add("hidden");renderAll()}
 function exportData(){const blob=new Blob([JSON.stringify({employers,shifts},null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="my-shift-backup.json";a.click();URL.revokeObjectURL(a.href)}
-function importData(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.employers||!x.shifts)throw 0;employers={...employers,...x.employers};shifts=x.shifts;save();renderAll();alert("読み込み完了")}catch(err){alert("読み込みできませんでした")}};r.readAsText(f)}
+function importData(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.employers||!x.shifts)throw 0;employers={...employers,...x.employers};Object.keys(employers).forEach(k=>{employers[k].presets=normalizePresets(employers[k].presets)});shifts=x.shifts;save();renderAll();alert("読み込み完了")}catch(err){alert("読み込みできませんでした")}};r.readAsText(f)}
 function renderAll(){installCalendarAppearance();ensureSalarySummaryCards();renderCalendar();renderMonthTotals();renderRegister();renderSalary();renderSettings()}
 importCalendarEventsFromURL();
 document.getElementById("salaryMonth").value=dateKey(viewDate.getFullYear(),viewDate.getMonth()+1,1).slice(0,7);
