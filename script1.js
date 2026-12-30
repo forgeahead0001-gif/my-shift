@@ -22,6 +22,7 @@ function setSyncStatus(message,isError=false){const el=document.getElementById("
 function updatePageScrollLock(){const activePage=document.querySelector(".page.active"),shouldLock=!!activePage&&(activePage.id==="mine"||activePage.id==="register");document.documentElement.classList.toggle("page-locked",shouldLock);document.body.classList.toggle("page-locked",shouldLock);if(shouldLock)window.scrollTo(0,0)}
 function showLogin(message="",isError=false){document.getElementById("appShell").classList.add("hidden");document.getElementById("authGate").classList.remove("hidden");document.documentElement.classList.remove("page-locked");document.body.classList.remove("page-locked");setAuthMessage(message,isError)}
 function showApp(user){currentUser=user;document.getElementById("authGate").classList.add("hidden");document.getElementById("appShell").classList.remove("hidden");document.getElementById("accountEmail").textContent=user.email||"ログイン中";updatePageScrollLock()}
+function getAuthStorageDiagnostic(){const key="sb-zqifjvvmfmeibfufpcln-auth-token";let raw;try{raw=localStorage.getItem(key)}catch(error){return "保存領域を読み取れません："+(error.message||"不明なエラー")}if(!raw)return "Supabaseの保存データ：見つかりません";try{const saved=JSON.parse(raw),hasRefresh=!!saved?.refresh_token,expiresAt=Number(saved?.expires_at||0),expiry=expiresAt?new Date(expiresAt*1000).toLocaleString("ja-JP"):"不明",expired=expiresAt?expiresAt*1000<=Date.now():null;return "Supabaseの保存データ："+(hasRefresh?"あり（更新用トークンあり）":"あり（更新用トークンなし）")+"／アクセストークン期限："+expiry+(expired===null?"":"／期限"+(expired?"切れ":"内"))}catch(error){return "Supabaseの保存データ：形式を読み取れません"}}
 async function login(event){event.preventDefault();const email=document.getElementById("loginEmail").value.trim(),password=document.getElementById("loginPassword").value,button=document.getElementById("loginButton");button.disabled=true;button.textContent="ログイン中…";setAuthMessage("");try{const {data:result,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;if(result.user)await handleSignedInUser(result.user)}catch(error){showLogin(error.message||"ログインできませんでした",true)}finally{button.disabled=false;button.textContent="ログイン"}}
 document.getElementById("loginForm").addEventListener("submit",login);
 ["loginEmail","loginPassword"].forEach(id=>{const field=document.getElementById(id);field.addEventListener("focus",()=>{field.style.webkitUserSelect="text";field.style.userSelect="text"})});
@@ -77,7 +78,7 @@ async function initializeAuth(){
   if(sessionData.session?.user){
    await handleSignedInUser(sessionData.session.user);
   }else if(!currentUser){
-   showLogin();
+   showLogin("ログイン状態が見つかりませんでした。\\n"+getAuthStorageDiagnostic());
   }
  }catch(error){
   authReady=true;
@@ -85,7 +86,7 @@ async function initializeAuth(){
    showApp(currentUser);
    setSyncStatus("認証状態を確認できませんでした。通信が回復すると再確認します。",true);
   }else{
-   showLogin("認証情報を確認できませんでした。通信環境を確認してください。",true);
+   showLogin("認証情報を確認できませんでした："+(error.message||"不明なエラー")+"\\n"+getAuthStorageDiagnostic(),true);
   }
  }
 }
