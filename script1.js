@@ -52,7 +52,7 @@ async function manualCalendarSync(){
   const shortcutInput=encodeURIComponent(JSON.stringify({shifts:exportShifts}));
   window.location.href="shortcuts://run-shortcut?name="+encodeURIComponent(CALENDAR_SYNC_SHORTCUT)+"&input=text&text="+shortcutInput;
  }catch(error){
-  alert("カレンダー同期の準備に失敗しました。\\n"+(error.message||"通信環境を確認してください。"));
+  alert("カレンダー同期の準備に失敗しました。\n"+(error.message||"通信環境を確認してください。"));
  }
 }
 let calendarRefreshTimer=null;
@@ -78,7 +78,7 @@ async function initializeAuth(){
   if(sessionData.session?.user){
    await handleSignedInUser(sessionData.session.user);
   }else if(!currentUser){
-   showLogin("ログイン状態が見つかりませんでした。\\n"+getAuthStorageDiagnostic());
+   showLogin("ログイン状態が見つかりませんでした。\n"+getAuthStorageDiagnostic());
   }
  }catch(error){
   authReady=true;
@@ -86,7 +86,7 @@ async function initializeAuth(){
    showApp(currentUser);
    setSyncStatus("認証状態を確認できませんでした。通信が回復すると再確認します。",true);
   }else{
-   showLogin("認証情報を確認できませんでした："+(error.message||"不明なエラー")+"\\n"+getAuthStorageDiagnostic(),true);
+   showLogin("認証情報を確認できませんでした："+(error.message||"不明なエラー")+"\n"+getAuthStorageDiagnostic(),true);
   }
  }
 }
