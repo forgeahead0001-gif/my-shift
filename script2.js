@@ -210,8 +210,7 @@ function paydayEmployersInMonth(year,month){
    if(!date||date.slice(0,7)!==targetMonth)return;
    const workEndMonth=new Date(payoutYear,payoutMonthNumber-1-(payday>closing?0:1),1);
    const workYear=workEndMonth.getFullYear(),workMonth=workEndMonth.getMonth()+1;
-   if(g.w.resignationDate&&date.slice(0,7)>g.w.resignationDate.slice(0,7))return;
-   const arr=shiftsInPayrollPeriod(workYear,workMonth,g.w).filter(s=>g.ids.includes(s.wp)&&isValidPaidShift(s));
+   const arr=shiftsInPayrollPeriod(workYear,workMonth,g.w).filter(s=>g.ids.includes(s.wp)&&isValidPaidShift(s)&&(!g.w.resignationDate||s.date<=g.w.resignationDate));
    if(!arr.length)return;
    const gross=arr.reduce((sum,s)=>sum+pay(s),0),amount=Math.round(gross*(g.ids.includes("wp_sbs")?0.842:1));
    if(amount>0)result.push({date,key:g.key,group:g,amount});
@@ -238,7 +237,7 @@ function attachCalendarSwipe(){
   const touch=event.changedTouches[0],dx=touch.clientX-start.x,dy=touch.clientY-start.y;
   if(Math.abs(dy)<45||Math.abs(dy)<Math.abs(dx)*1.2||Date.now()-start.time>900)return;
   if(event.cancelable)event.preventDefault();
-  if(dy<0)changeMonth(-1);else changeMonth(1);
+  if(dy<0)changeMonth(1);else changeMonth(-1);
  };
  calendar.ontouchcancel=()=>{calendarTouchStart=null};
 }
@@ -264,10 +263,9 @@ function renderMinePaydayDetails(){
  employerGroups().forEach(g=>{
   if(g.w.instant||Number(g.w.payday||0)<=0)return;
   const period=shiftsInPayrollPeriod(viewDate.getFullYear(),viewDate.getMonth()+1,g.w);
-  const arr=period.filter(s=>g.ids.includes(s.wp)&&isValidPaidShift(s));
+  const arr=period.filter(s=>g.ids.includes(s.wp)&&isValidPaidShift(s)&&(!g.w.resignationDate||s.date<=g.w.resignationDate));
   if(!arr.length)return;
   const date=getPaydayDateForWorkMonth(viewDate.getFullYear(),viewDate.getMonth()+1,g.w);if(!date)return;
-  if(g.w.resignationDate&&date.slice(0,7)>g.w.resignationDate.slice(0,7))return;
   const gross=arr.reduce((sum,s)=>sum+pay(s),0),amount=Math.round(gross*(g.ids.includes("wp_sbs")?0.842:1));
   if(amount>0)entries.push({date,key:g.key,amount});
  });
