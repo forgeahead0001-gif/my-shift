@@ -154,7 +154,8 @@ function getJapaneseHolidays(year){
 }
 function getJapaneseHolidayName(date){const year=Number(String(date).slice(0,4));return year?getJapaneseHolidays(year).get(date)||"":""}
 function adjustedPaydayDate(year,month,payday){if(!payday||Number(payday)<=0)return null;const lastDay=new Date(year,month,0).getDate();let day=Math.min(Number(payday),lastDay),date=dateKey(year,month,day);while(true){const [y,m,d]=date.split("-").map(Number),weekday=new Date(y,m-1,d).getDay();if(weekday!==0&&weekday!==6&&!getJapaneseHolidayName(date))break;if(--day<1)return null;date=dateKey(y,m,day)}return date}
-function payrollClosingDay(w,year,month){const lastDay=new Date(year,month,0).getDate();return Math.min(lastDay,Math.max(1,Number(w?.closing||31)))}
+function payrollClosingSetting(w){return Math.min(31,Math.max(1,Number(w?.closing||31)))}
+function payrollClosingDay(w,year,month){const lastDay=new Date(year,month,0).getDate();return Math.min(lastDay,payrollClosingSetting(w))}
 function getPayrollPeriodForWorkMonth(year,month,w){
  const closing=payrollClosingDay(w,year,month),endDate=dateKey(year,month,closing);
  const previousMonth=new Date(year,month-2,1),previousClosing=payrollClosingDay(w,previousMonth.getFullYear(),previousMonth.getMonth()+1);
@@ -168,7 +169,7 @@ function shiftsInPayrollPeriod(year,month,w){
 }
 function getPaydayDateForWorkMonth(year,month,w){
  const payday=Number(w?.payday||0);if(!payday)return null;
- const closing=payrollClosingDay(w,year,month);
+ const closing=payrollClosingSetting(w);
  const payoutMonth=new Date(year,month-1+(payday>closing?0:1),1);
  return adjustedPaydayDate(payoutMonth.getFullYear(),payoutMonth.getMonth()+1,payday);
 }
@@ -199,18 +200,22 @@ function eventsOnDate(date){return calendarEvents.filter(e=>e.date===date&&!isJa
 function calendarEventTime(e){if(e.allDay||e.start==="終日")return"終日";if(e.start&&e.end)return e.start+"〜"+e.end;if(e.start)return e.start+"〜";return"時間未設定"}
 function addCalendarImportControls(){const panel=document.querySelector("#settings .panel");if(!panel||document.getElementById("calendarImportPanel"))return;const box=document.createElement("div");box.id="calendarImportPanel";box.className="panel";box.innerHTML=`<h3>iPhoneカレンダー連携</h3><div class="note">同期ボタンでiPhoneカレンダーとマイシフトの予定を連携します。iPhoneカレンダーの予定は給与計算には含まれません。</div><div class="actions"><button class="primary" type="button" onclick="manualSync()">同期</button></div><div class="note" style="margin-top:9px">同期にはiPhoneのショートカット「${CALENDAR_SYNC_SHORTCUT}」を使用します。</div>`;panel.parentNode.insertBefore(box,panel.nextSibling)}
 function paydayEmployersInMonth(year,month){
- const result=[];
+ const result=[],targetMonth=dateKey(year,month,1).slice(0,7);
  employerGroups().forEach(g=>{
   const payday=Number(g.w.payday||0);if(g.w.instant||payday<=0)return;
-  const closing=payrollClosingDay(g.w,year,month);
-  const workEndMonth=new Date(year,month-1-(payday>closing?0:1),1);
-  const workYear=workEndMonth.getFullYear(),workMonth=workEndMonth.getMonth()+1;
-  const date=adjustedPaydayDate(year,month,payday);if(!date)return;
-  if(g.w.resignationDate&&date.slice(0,7)>g.w.resignationDate.slice(0,7))return;
-  const arr=shiftsInPayrollPeriod(workYear,workMonth,g.w).filter(s=>g.ids.includes(s.wp)&&isValidPaidShift(s));
-  if(!arr.length)return;
-  const gross=arr.reduce((sum,s)=>sum+pay(s),0),amount=Math.round(gross*(g.ids.includes("wp_sbs")?0.842:1));
-  if(amount>0)result.push({date,key:g.key,group:g,amount});
+  const closing=payrollClosingSetting(g.w);
+  [new Date(year,month-1,1),new Date(year,month,1)].forEach(payoutMonth=>{
+   const payoutYear=payoutMonth.getFullYear(),payoutMonthNumber=payoutMonth.getMonth()+1;
+   const date=adjustedPaydayDate(payoutYear,payoutMonthNumber,payday);
+   if(!date||date.slice(0,7)!==targetMonth)return;
+   const workEndMonth=new Date(payoutYear,payoutMonthNumber-1-(payday>closing?0:1),1);
+   const workYear=workEndMonth.getFullYear(),workMonth=workEndMonth.getMonth()+1;
+   if(g.w.resignationDate&&date.slice(0,7)>g.w.resignationDate.slice(0,7))return;
+   const arr=shiftsInPayrollPeriod(workYear,workMonth,g.w).filter(s=>g.ids.includes(s.wp)&&isValidPaidShift(s));
+   if(!arr.length)return;
+   const gross=arr.reduce((sum,s)=>sum+pay(s),0),amount=Math.round(gross*(g.ids.includes("wp_sbs")?0.842:1));
+   if(amount>0)result.push({date,key:g.key,group:g,amount});
+  });
  });
  return result.sort((a,b)=>a.date.localeCompare(b.date));
 }
