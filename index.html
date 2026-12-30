@@ -315,6 +315,62 @@ input,select{font:inherit;border:1px solid #dce8df;border-radius:9px;padding:9px
  .paid-table{font-size:10px}
  .paid-table th,.paid-table td{padding:8px 2px}
 }
+
+/* 設定上部：3項目を横3分割で一画面に配置 */
+.settings-top-grid{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:8px;
+ align-items:stretch;
+ margin-bottom:12px;
+}
+.settings-top-card{
+ min-width:0;
+ min-height:0;
+ margin:0;
+ padding:10px 8px;
+ display:flex;
+ flex-direction:column;
+}
+.settings-top-card h3{
+ font-size:12px;
+ line-height:1.35;
+ min-height:32px;
+ margin:0 0 8px;
+ overflow-wrap:anywhere;
+}
+.settings-top-card .employer-detail,
+.settings-top-card .sync-status{
+ font-size:9px;
+ line-height:1.45;
+ overflow-wrap:anywhere;
+}
+.settings-top-actions{
+ display:flex;
+ flex-direction:column;
+ align-items:stretch;
+ gap:6px;
+ margin-top:auto;
+}
+.settings-top-actions button,
+.settings-top-actions label{
+ width:100%;
+ min-width:0;
+ padding:8px 3px;
+ text-align:center;
+ justify-content:center;
+ font-size:10px;
+ line-height:1.35;
+ white-space:normal;
+ overflow-wrap:anywhere;
+}
+@media(max-width:380px){
+ .settings-top-grid{gap:6px}
+ .settings-top-card{padding:9px 6px}
+ .settings-top-card h3{font-size:11px}
+ .settings-top-actions button,
+ .settings-top-actions label{font-size:9px;padding:7px 2px}
+}
 </style>
 </head>
 <body>
@@ -441,13 +497,28 @@ input,select{font:inherit;border:1px solid #dce8df;border-radius:9px;padding:9px
 </section>
 
 <section id="settings" class="page">
- <div class="panel">
-  <h3>アカウント・同期</h3>
-  <div id="accountEmail" class="employer-detail"></div>
-  <div id="syncStatus" class="sync-status">同期状態を確認中</div>
-  <div class="actions">
-   <button class="secondary" onclick="manualAccountSync()">今すぐ同期</button>
-   <button class="secondary" onclick="logout()">ログアウト</button>
+ <div class="settings-top-grid">
+  <div class="panel settings-top-card">
+   <h3>アカウント・同期</h3>
+   <div id="accountEmail" class="employer-detail"></div>
+   <div id="syncStatus" class="sync-status">同期状態を確認中</div>
+   <div class="actions settings-top-actions">
+    <button class="secondary" onclick="manualAccountSync()">今すぐ同期</button>
+    <button class="secondary" onclick="logout()">ログアウト</button>
+   </div>
+  </div>
+  <div class="panel settings-top-card" id="calendarImportPanel">
+   <h3>iPhoneカレンダー連携</h3>
+   <div class="actions settings-top-actions">
+    <button class="primary" type="button" onclick="manualCalendarSync()">同期</button>
+   </div>
+  </div>
+  <div class="panel settings-top-card">
+   <h3>データ管理</h3>
+   <div class="actions settings-top-actions">
+    <button class="secondary" onclick="exportData()">バックアップを書き出す</button>
+    <label class="secondary">バックアップを読み込む<input type="file" accept="application/json" onchange="importData(event)" hidden></label>
+   </div>
   </div>
  </div>
  <div class="panel">
@@ -466,13 +537,6 @@ input,select{font:inherit;border:1px solid #dce8df;border-radius:9px;padding:9px
    <div class="field"><label>有給1日あたりの時間</label><input id="newPaidHours" type="number" step="0.25" value="0"></div>
    <div class="field"><label>即払い</label><input id="newInstant" type="checkbox"></div>
    <button class="primary" onclick="createEmployer()">追加して保存</button>
-  </div>
- </div>
- <div class="panel">
-  <h3>データ管理</h3>
-  <div class="actions">
-   <button class="secondary" onclick="exportData()">バックアップを書き出す</button>
-   <label class="secondary">バックアップを読み込む<input type="file" accept="application/json" onchange="importData(event)" hidden></label>
   </div>
  </div>
 </section>
