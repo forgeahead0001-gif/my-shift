@@ -223,6 +223,10 @@ input,select{font:inherit;border:1px solid #dce8df;border-radius:9px;padding:9px
 .paid-table .paid-emoji{font-size:14px}
 .paid-next-date{font-size:9px;color:#8b9b90;font-weight:normal;display:block;margin-top:3px}
 
+/* 認証状態の確認中 */
+#authLoading{position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:24px;background:#f2f7f4;color:#718477;font-size:13px;text-align:center}
+#authLoading.hidden{display:none!important}
+
 /* ログイン画面 */
 #authGate{
  position:fixed;
@@ -374,7 +378,8 @@ input,select{font:inherit;border:1px solid #dce8df;border-radius:9px;padding:9px
 </style>
 </head>
 <body>
-<div id="authGate">
+<div id="authLoading">ログイン状態を確認しています…</div>
+<div id="authGate" class="hidden">
  <div class="auth-card">
   <div class="auth-title">📅 マイシフト</div>
   <div class="auth-sub">メールアドレスとパスワードでログイン</div>
