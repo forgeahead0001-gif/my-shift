@@ -113,13 +113,13 @@ function ensureSalaryAccordion(){
  const details=document.getElementById("salaryDetails");
  if(details&&!document.getElementById("salaryDetailsToggle")){
   const button=document.createElement("button");button.type="button";button.id="salaryDetailsToggle";button.className="salary-accordion-toggle";button.setAttribute("aria-expanded","false");
-  button.innerHTML='<span class="salary-accordion-label">勤務先別の内訳を表示</span><span class="salary-accordion-arrow">🔽</span>';
+  button.innerHTML='<span class="salary-accordion-label">勤務先別の内訳を表示</span><span class="salary-accordion-arrow">🔽</span>';button.onclick=()=>toggleSalaryAccordion("salaryDetails");
   details.classList.add("salary-accordion-content");details.parentNode.insertBefore(button,details);
  }
  const tableWrap=document.querySelector("#summary .yearly-table-wrap");
  if(tableWrap&&!document.getElementById("yearlySalaryToggle")){
   const button=document.createElement("button");button.type="button";button.id="yearlySalaryToggle";button.className="salary-accordion-toggle";button.setAttribute("aria-expanded","false");
-  button.innerHTML='<span class="salary-accordion-label">1〜12月の月別一覧を表示</span><span class="salary-accordion-arrow">🔽</span>';
+  button.innerHTML='<span class="salary-accordion-label">1〜12月の月別一覧を表示</span><span class="salary-accordion-arrow">🔽</span>';button.onclick=()=>toggleSalaryAccordion("yearlySalaryAccordionContent");
   const content=document.createElement("div");content.id="yearlySalaryAccordionContent";content.className="salary-accordion-content";
   tableWrap.parentNode.insertBefore(button,tableWrap);tableWrap.parentNode.insertBefore(content,tableWrap);content.appendChild(tableWrap);
  }
@@ -207,7 +207,7 @@ function paydayEmployersInMonth(year,month){
   const workYear=workEndMonth.getFullYear(),workMonth=workEndMonth.getMonth()+1;
   const date=adjustedPaydayDate(year,month,payday);if(!date)return;
   if(g.w.resignationDate&&date.slice(0,7)>g.w.resignationDate.slice(0,7))return;
-  const arr=shiftsInPayrollPeriod(workYear,workMonth,g.w).filter(s=>g.ids.includes(s.wp)&&isValidPaidShift);
+  const arr=shiftsInPayrollPeriod(workYear,workMonth,g.w).filter(s=>g.ids.includes(s.wp)&&isValidPaidShift(s));
   if(!arr.length)return;
   const gross=arr.reduce((sum,s)=>sum+pay(s),0),amount=Math.round(gross*(g.ids.includes("wp_sbs")?0.842:1));
   if(amount>0)result.push({date,key:g.key,group:g,amount});
@@ -259,7 +259,7 @@ function renderMinePaydayDetails(){
  employerGroups().forEach(g=>{
   if(g.w.instant||Number(g.w.payday||0)<=0)return;
   const period=shiftsInPayrollPeriod(viewDate.getFullYear(),viewDate.getMonth()+1,g.w);
-  const arr=period.filter(s=>g.ids.includes(s.wp)&&isValidPaidShift);
+  const arr=period.filter(s=>g.ids.includes(s.wp)&&isValidPaidShift(s));
   if(!arr.length)return;
   const date=getPaydayDateForWorkMonth(viewDate.getFullYear(),viewDate.getMonth()+1,g.w);if(!date)return;
   if(g.w.resignationDate&&date.slice(0,7)>g.w.resignationDate.slice(0,7))return;
