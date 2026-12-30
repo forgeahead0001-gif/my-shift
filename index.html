@@ -42,10 +42,10 @@ input:focus,select:focus,textarea:focus{
  flex:1 1 0;
  height:0;
  min-height:0;
- overflow-y:scroll;
+ overflow-y:auto;
  overflow-x:hidden;
  -webkit-overflow-scrolling:touch;
- overscroll-behavior-y:contain;
+ overscroll-behavior-y:none;
  touch-action:pan-y;
 }
 .page{display:none}
@@ -56,9 +56,10 @@ input:focus,select:focus,textarea:focus{
  display:block;
  width:100%;
  height:auto;
- min-height:100%;
+ min-height:0;
  overflow:visible;
 }
+#mine>.panel:last-child{margin-bottom:0}
 #mine .summary-item{
  justify-content:flex-start;
  min-height:0;
