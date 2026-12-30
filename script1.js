@@ -35,7 +35,25 @@ function scheduleCloudSave(){if(!currentUser||isApplyingCloud)return;syncRevisio
 async function flushCloudSave(){clearTimeout(syncTimer);if(!currentUser)return;const userId=currentUser.id;syncQueue=syncQueue.then(()=>saveCloudNow(userId));return syncQueue}
 async function refreshCalendarEventsFromCloud(showStatus=true){if(!currentUser)return false;try{const {data:rows,error}=await supabaseClient.from("calendar_events").select("event_id,event_date,title,start_time,end_time,all_day").eq("user_id",currentUser.id);if(error)throw error;calendarEvents=(rows||[]).map((item,index)=>{const date=String(item.event_date||"").slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;const allDay=!!item.all_day,start=String(item.start_time||"").slice(0,5),end=String(item.end_time||"").slice(0,5);return{id:String(item.event_id||("iphone_"+date+"_"+index)),date,title:String(item.title||"予定"),start:allDay?"終日":start,end:allDay?"":end,allDay}}).filter(Boolean);saveCalendarEvents();renderCalendar();return true}catch(error){if(showStatus)setSyncStatus("カレンダー予定の取得に失敗しました："+(error.message||"通信エラー"),true);return false}}
 async function manualAccountSync(){if(!currentUser){alert("ログインしてください");return}setSyncStatus("アカウントデータを同期中…");try{await flushCloudSave();setSyncStatus("アカウントデータをクラウドに保存しました")}catch(error){setSyncStatus("アカウント同期に失敗しました："+(error.message||"保存エラー"),true);alert("アカウントデータの同期に失敗しました。\n"+(error.message||"通信環境を確認してください。"))}}
-async function manualCalendarSync(){if(!currentUser){alert("ログインしてください");return}try{await flushCloudSave();window.location.href="shortcuts://run-shortcut?name="+encodeURIComponent(CALENDAR_SYNC_SHORTCUT)}catch(error){alert("カレンダー同期の準備に失敗しました。\n"+(error.message||"通信環境を確認してください。"))}}
+async function manualCalendarSync(){
+ if(!currentUser){alert("ログインしてください");return}
+ try{
+  await flushCloudSave();
+  const exportShifts=shifts.filter(s=>s&&!isPaidShift(s)&&/^\d{4}-\d{2}-\d{2}$/.test(String(s.date||""))&&/^\d{2}:\d{2}$/.test(String(s.start||""))&&/^\d{2}:\d{2}$/.test(String(s.end||""))).map(s=>{
+   const emoji=String(emp(s.wp).emoji||"");
+   const [y,m,d]=s.date.split("-").map(Number);
+   const [sh,sm]=s.start.split(":").map(Number);
+   const [eh,em]=s.end.split(":").map(Number);
+   const endDate=new Date(y,m-1,d+(eh*60+em<=sh*60+sm?1:0));
+   const endKey=endDate.getFullYear()+"-"+String(endDate.getMonth()+1).padStart(2,"0")+"-"+String(endDate.getDate()).padStart(2,"0");
+   return{id:String(s.id),title:emoji||"シフト",start:s.date+" "+s.start,end:endKey+" "+s.end};
+  });
+  const shortcutInput=encodeURIComponent(JSON.stringify({shifts:exportShifts}));
+  window.location.href="shortcuts://run-shortcut?name="+encodeURIComponent(CALENDAR_SYNC_SHORTCUT)+"&input=text&text="+shortcutInput;
+ }catch(error){
+  alert("カレンダー同期の準備に失敗しました。\\n"+(error.message||"通信環境を確認してください。"));
+ }
+}
 let calendarRefreshTimer=null;
 function scheduleCalendarRefresh(){if(!currentUser)return;clearTimeout(calendarRefreshTimer);calendarRefreshTimer=setTimeout(()=>refreshCalendarEventsFromCloud(true),700)}
 window.addEventListener("focus",scheduleCalendarRefresh);
